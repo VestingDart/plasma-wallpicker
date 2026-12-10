@@ -169,6 +169,15 @@ if command -v busctl >/dev/null && [[ -n "$key" ]] && kga allMainComponents >/de
 fi
 [[ $shortcut_ok == yes ]] || say "Shortcut saved; it becomes active after logging out and back in."
 
+path_hint=""
+case ":$PATH:" in
+    *":$(dirname "$BIN"):"*) ;;
+    *) path_hint="  • $(dirname "$BIN") is not in your PATH, so the terminal does not know
+    \"plasma-wallpicker\" (menu and shortcut still work). fish: fish_add_path ~/.local/bin
+    bash/zsh: add  export PATH=\"\$HOME/.local/bin:\$PATH\"  to ~/.bashrc or ~/.zshrc
+" ;;
+esac
+
 cat <<EOF
 
 Done!
@@ -182,3 +191,4 @@ Done!
     Nextcloud, SFTP, …). The language (English/Deutsch) can be switched there too.
   • Connect a cloud storage:  rclone config   (guide: DEPLOY.md)
 EOF
+printf '%s' "$path_hint"

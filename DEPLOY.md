@@ -1,30 +1,32 @@
-# Anleitung: Installieren, Quelle einrichten und benutzen
+# Guide: install, choose a source and use it
 
-Diese Anleitung führt dich einmal komplett durch: vom leeren System bis zum
-Tastenkürzel, das deine Wallpaper anzeigt.
+**English** · [Deutsch](DEPLOY.de.md)
 
-**Voraussetzungen**
+This guide walks you through everything once: from a fresh system to the shortcut that
+shows your wallpapers.
 
-- CachyOS (oder ein anderes Arch-basiertes System) mit **KDE Plasma 6**
-- `git` (auf CachyOS vorinstalliert)
-- Optional: ein Cloud-Speicher (Proton Drive, Google Drive, Nextcloud, …)
+**Requirements**
 
-**Inhalt**
+- CachyOS (or another Arch-based system) with **KDE Plasma 6**
+- `git` (preinstalled on CachyOS)
+- Optional: a cloud storage (Proton Drive, Google Drive, Nextcloud, …)
 
-1. [Installieren](#schritt-1-installieren)
-2. [Erster Start: Quelle wählen](#schritt-2-erster-start-quelle-wählen)
-3. [Variante A: Ordner auf diesem Computer](#variante-a-ordner-auf-diesem-computer)
-4. [Variante B: Cloud-Speicher verbinden](#variante-b-cloud-speicher-verbinden)
+**Contents**
+
+1. [Install](#step-1-install)
+2. [First start: choose a source](#step-2-first-start-choose-a-source)
+3. [Option A: folder on this computer](#option-a-folder-on-this-computer)
+4. [Option B: connect a cloud storage](#option-b-connect-a-cloud-storage)
    - [Proton Drive](#proton-drive) · [Google Drive](#google-drive) ·
-     [Nextcloud / WebDAV](#nextcloud--webdav-selbst-gehostet) ·
-     [SFTP / eigener Server / NAS](#sftp--eigener-server--nas-selbst-gehostet) ·
-     [Andere Anbieter](#andere-anbieter)
-5. [Benutzen](#schritt-3-benutzen)
-6. [Aktualisieren](#aktualisieren) · [Fehlerbehebung](#fehlerbehebung) · [Deinstallieren](#deinstallieren)
+     [Nextcloud / WebDAV](#nextcloud--webdav-self-hosted) ·
+     [SFTP / own server / NAS](#sftp--own-server--nas-self-hosted) ·
+     [Other providers](#other-providers)
+5. [Use it](#step-3-use-it)
+6. [Update](#update) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall)
 
 ---
 
-## Schritt 1: Installieren
+## Step 1: Install
 
 ```bash
 git clone https://github.com/VestingDart/plasma-wallpicker.git ~/plasma-wallpicker
@@ -38,171 +40,179 @@ cd ~/plasma-wallpicker
 ./install.sh
 ```
 
-Das Skript
+The script
 
-- installiert bei Bedarf `python-pyqt6` und `rclone` (fragt nach deinem sudo-Passwort),
-- kopiert das Programm nach `~/.local/bin/plasma-wallpicker`,
-- legt den Startmenü-Eintrag **„Plasma Wallpicker“** an,
-- setzt das Tastenkürzel **Meta+Alt+W** (Meta = Windows-Taste),
-- richtet einen Timer für den automatischen Cloud-Abgleich ein. Der läuft nur, wenn du
-  einen Cloud-Speicher nutzt.
+- installs `python-pyqt6` and `rclone` if needed (asks for your sudo password),
+- copies the program to `~/.local/bin/plasma-wallpicker`,
+- adds **“Plasma Wallpicker”** to the application menu,
+- sets the keyboard shortcut **Meta+Alt+W** (Meta = Windows key),
+- sets up a timer for the automatic cloud sync. It only runs when you use a cloud storage.
 
-> Anderes Tastenkürzel oder anderer Sync-Abstand:
+> Different shortcut or sync interval:
 > `SHORTCUT="Meta+Shift+W" SYNC_MINUTES=5 ./install.sh`
 
 ---
 
-## Schritt 2: Erster Start: Quelle wählen
+## Step 2: First start: choose a source
 
-Drück **Meta+Alt+W** (oder starte „Plasma Wallpicker“ aus dem Startmenü). Beim ersten
-Start erscheint ein Willkommensfenster:
+Press **Meta+Alt+W** (or start “Plasma Wallpicker” from the application menu). On first
+start a welcome dialog appears:
 
-| Auswahl | Was passiert |
+<img src="docs/welcome.png" alt="Welcome dialog" width="560">
+
+| Choice | What happens |
 |---|---|
-| **📁 Von diesem Computer** | Du gibst den Pfad zu einem Ordner ein, fertig. → [Variante A](#variante-a-ordner-auf-diesem-computer) |
-| **☁ Aus einem Cloud-Speicher** | Die Einstellungen öffnen sich, du wählst dein rclone-Remote. → [Variante B](#variante-b-cloud-speicher-verbinden) |
-| **Überspringen** | Der Picker nutzt `~/Bilder/Wallpapers`. Einrichten kannst du später jederzeit. |
+| **📁 From this computer** | Enter the path to a folder, done. → [Option A](#option-a-folder-on-this-computer) |
+| **☁ From a cloud storage** | The settings open and you pick your rclone remote. → [Option B](#option-b-connect-a-cloud-storage) |
+| **Skip** | The picker uses `~/Pictures/Wallpapers`. You can set it up any time later. |
 
-Alles lässt sich später unter **⚙ Einstellungen** (unten links im Picker oder `Strg+,`)
-ändern.
+> **Language:** The picker starts in English. Use the 🌐 menu at the top right of the
+> welcome dialog to switch to **Deutsch** (German); the window restarts briefly.
+> Later you find it under ⚙ Settings → Language.
+
+Everything can be changed later under **⚙ Settings** (bottom left in the picker, or `Ctrl+,`).
 
 ---
 
-## Variante A: Ordner auf diesem Computer
+## Option A: folder on this computer
 
-1. Im Willkommensfenster **„Von diesem Computer“** wählen.
-2. Den **Pfad** zu deinem Wallpaper-Ordner eingeben, z. B. `/home/DEINNAME/Bilder/Wallpapers`,
-   oder über **„Durchsuchen …“** auswählen. `~/Bilder/Wallpapers` geht auch.
-3. **Fertig** klicken. Gibt es den Ordner noch nicht, fragt der Picker, ob er ihn anlegen soll.
+1. Choose **“From this computer”** in the welcome dialog.
+2. Enter the **path** to your wallpaper folder, e.g. `/home/YOURNAME/Pictures/Wallpapers`,
+   or pick it with **“Browse …”**. `~/Pictures/Wallpapers` works too.
+3. Click **Done**. If the folder does not exist yet, the picker asks whether to create it.
 
-Unterordner werden zu Kategorien:
+<img src="docs/local-folder.png" alt="Enter a path" width="560">
+
+Subfolders become categories:
 
 ```
-~/Bilder/Wallpapers/
+~/Pictures/Wallpapers/
 ├── Anime/
 ├── Minimal/
-└── Natur/
-    ├── Berge/
-    └── Meer/
+└── Nature/
+    ├── Mountains/
+    └── Ocean/
 ```
 
-Neue Bilder einfach in den Ordner kopieren. Sie erscheinen sofort im Picker, auch wenn
-er gerade offen ist.
+Just copy new images into the folder. They show up in the picker right away, even while
+it is open.
 
-> **Tipp für Selbst-Hoster:** Der lokale Ordner kann auch ein eingebundenes NAS
-> (`/mnt/nas/Wallpapers`) oder ein **Syncthing**-Ordner sein. So synchronisierst du
-> Wallpaper zwischen deinen Geräten ganz ohne Cloud-Anbieter.
+> **Tip for self-hosters:** the local folder can also be a mounted NAS
+> (`/mnt/nas/Wallpapers`) or a **Syncthing** folder. That way you sync wallpapers between
+> your devices without any cloud provider.
 
 ---
 
-## Variante B: Cloud-Speicher verbinden
+## Option B: connect a cloud storage
 
-Der Picker gleicht über **rclone** einen Ordner in deinem Cloud-Speicher mit einem
-lokalen Ordner ab. Das geht in drei Schritten:
+The picker syncs a folder in your cloud storage with a local folder using **rclone**. It
+takes three steps:
 
-1. In der Cloud einen Ordner **`Wallpapers`** anlegen (Unterordner = Kategorien) und
-   ein paar Bilder hochladen.
-2. Den Cloud-Speicher **einmalig mit rclone verbinden**: `rclone config`, siehe unten
-   für deinen Anbieter.
-3. Im Picker unter **⚙ Einstellungen** die Quelle **„Cloud-Speicher über rclone“** wählen,
-   das Remote auswählen, **„Verbindung testen“** klicken und **Speichern**.
+1. Create a folder **`Wallpapers`** in your cloud (subfolders = categories) and upload a
+   few images.
+2. **Connect the cloud storage to rclone once**: `rclone config`, see below for your
+   provider.
+3. In the picker, open **⚙ Settings**, set the source to **“Cloud storage via rclone”**,
+   pick the remote, click **“Test connection”** and **Save**.
 
-Beim Speichern schaltet der Picker den automatischen Abgleich (alle 15 Minuten) ein.
-Mit **„⟳ Jetzt synchronisieren“** holst du neue Bilder sofort.
+<img src="docs/settings.png" alt="Settings" width="560">
 
-**Abgleich-Modus** (in den Einstellungen):
+When you save, the picker switches on the automatic sync (every 15 minutes).
+**“⟳ Sync now”** fetches new images immediately.
 
-| Modus | Verhalten |
+**Sync mode** (in the settings):
+
+| Mode | Behavior |
 |---|---|
-| **Spiegeln** (Standard) | Lokal = Cloud. Was du in der Cloud löschst, verschwindet auch lokal. Bilder, die du nur lokal hineinlegst, werden beim nächsten Abgleich entfernt. |
-| **Nur hinzufügen** | Neue Bilder aus der Cloud kommen dazu, lokal wird nie etwas gelöscht. |
+| **Mirror** (default) | Local = cloud. Whatever you delete in the cloud is removed locally too. Images you only put into the local folder are removed on the next sync. |
+| **Add only** | New images from the cloud are added, nothing is ever deleted locally. |
 
-Den Namen, den du in `rclone config` vergibst (z. B. `proton`, `gdrive`, `nextcloud`),
-wählst du später in den Einstellungen als **Remote** aus.
+The name you give in `rclone config` (e.g. `proton`, `gdrive`, `nextcloud`) is the one you
+pick as **Remote** in the settings later.
 
-`rclone config` fragt viele Dinge. Für alles, was in den Tabellen unten nicht steht,
-einfach **Enter** drücken (Standardwert). Zum Starten immer:
+`rclone config` asks a lot of questions. For anything not listed in the tables below,
+just press **Enter** (default). Always start with:
 
 ```bash
 rclone config
 ```
 
-und dort `n` (New remote).
+and choose `n` (New remote).
 
 ### Proton Drive
 
-| rclone fragt | Du antwortest |
+| rclone asks | You answer |
 |---|---|
 | `name>` | `proton` |
 | `Storage>` | `protondrive` |
-| `username>` | deine Proton-Adresse, z. B. `name@proton.me` |
-| `password` → `y) Yes, type in my own password` | `y`, dann dein Proton-Passwort zweimal |
-| `2fa>` | aktueller 6-stelliger Code aus deiner Authenticator-App (leer, wenn kein 2FA) |
-| `mailbox_password` | leer lassen (nur für den alten Zwei-Passwort-Modus) |
+| `username>` | your Proton address, e.g. `name@proton.me` |
+| `password` → `y) Yes, type in my own password` | `y`, then your Proton password twice |
+| `2fa>` | the current 6-digit code from your authenticator app (empty if you don't use 2FA) |
+| `mailbox_password` | leave empty (only for the old two-password mode) |
 | `Edit advanced config?` | `n` |
-| `Keep this "proton" remote?` | `y`, danach `q` |
+| `Keep this "proton" remote?` | `y`, then `q` |
 
-Den 2FA-Code braucht rclone nur bei der Einrichtung.
+rclone needs the 2FA code only during setup.
 
 ### Google Drive
 
-| rclone fragt | Du antwortest |
+| rclone asks | You answer |
 |---|---|
 | `name>` | `gdrive` |
 | `Storage>` | `drive` |
-| `client_id>` / `client_secret>` | leer lassen |
-| `scope>` | `1` (voller Zugriff) oder `2` (nur lesen, reicht für den Picker) |
-| `service_account_file>` | leer lassen |
+| `client_id>` / `client_secret>` | leave empty |
+| `scope>` | `1` (full access) or `2` (read-only, enough for the picker) |
+| `service_account_file>` | leave empty |
 | `Edit advanced config?` | `n` |
-| `Use web browser to automatically authenticate?` | `y`: Es öffnet sich der Browser, bei Google anmelden und zustimmen |
+| `Use web browser to automatically authenticate?` | `y`: your browser opens, sign in to Google and allow access |
 | `Configure this as a Shared Drive?` | `n` |
-| `Keep this "gdrive" remote?` | `y`, danach `q` |
+| `Keep this "gdrive" remote?` | `y`, then `q` |
 
-### Nextcloud / WebDAV (selbst gehostet)
+### Nextcloud / WebDAV (self-hosted)
 
-Erstelle vorher in Nextcloud ein **App-Passwort**: Einstellungen → Sicherheit →
-„Neues App-Passwort erstellen“.
+First create an **app password** in Nextcloud: Settings → Security →
+“Create new app password”.
 
-| rclone fragt | Du antwortest |
+| rclone asks | You answer |
 |---|---|
 | `name>` | `nextcloud` |
 | `Storage>` | `webdav` |
-| `url>` | `https://DEINE-CLOUD/remote.php/dav/files/BENUTZERNAME/` |
-| `vendor>` | `nextcloud` (für ownCloud: `owncloud`, sonst `other`) |
-| `user>` | dein Nextcloud-Benutzername |
-| `password` → `y` | das App-Passwort |
-| `bearer_token>` | leer lassen |
-| `Keep this "nextcloud" remote?` | `y`, danach `q` |
+| `url>` | `https://YOUR-CLOUD/remote.php/dav/files/USERNAME/` |
+| `vendor>` | `nextcloud` (for ownCloud: `owncloud`, otherwise `other`) |
+| `user>` | your Nextcloud username |
+| `password` → `y` | the app password |
+| `bearer_token>` | leave empty |
+| `Keep this "nextcloud" remote?` | `y`, then `q` |
 
-### SFTP / eigener Server / NAS (selbst gehostet)
+### SFTP / own server / NAS (self-hosted)
 
-Funktioniert mit jedem Linux-Server, Raspberry Pi oder NAS mit SSH-Zugang.
+Works with any Linux server, Raspberry Pi or NAS with SSH access.
 
-| rclone fragt | Du antwortest |
+| rclone asks | You answer |
 |---|---|
 | `name>` | `server` |
 | `Storage>` | `sftp` |
-| `host>` | Adresse des Servers, z. B. `192.168.1.10` oder `nas.example.com` |
-| `user>` | dein SSH-Benutzer |
-| `port>` | leer (22) |
-| `password` | leer lassen, wenn du dich per SSH-Schlüssel anmeldest. Sonst `y` und Passwort |
-| `key_file>` | z. B. `~/.ssh/id_ed25519` (bei Schlüssel-Anmeldung) |
-| `Keep this "server" remote?` | `y`, danach `q` |
+| `host>` | the server address, e.g. `192.168.1.10` or `nas.example.com` |
+| `user>` | your SSH user |
+| `port>` | empty (22) |
+| `password` | leave empty if you log in with an SSH key, otherwise `y` and the password |
+| `key_file>` | e.g. `~/.ssh/id_ed25519` (for key-based login) |
+| `Keep this "server" remote?` | `y`, then `q` |
 
-In den Einstellungen als **Ordner in der Cloud** dann den Pfad auf dem Server angeben,
-z. B. `/srv/wallpapers` oder `Bilder/Wallpapers` (relativ zum Home-Verzeichnis).
+In the settings, enter the path on the server as **Folder in the cloud**, e.g.
+`/srv/wallpapers` or `Pictures/Wallpapers` (relative to the home directory).
 
-> Ein NAS per **SMB** geht genauso mit Typ `smb`. Ein **MinIO**/S3-Server mit Typ `s3`.
+> A NAS via **SMB** works the same way with type `smb`, a **MinIO**/S3 server with type `s3`.
 
-### Andere Anbieter
+### Other providers
 
-rclone unterstützt über 70 Speicher, darunter OneDrive (`onedrive`), Dropbox (`dropbox`),
-pCloud, MEGA, Box, Koofr, Seafile und Backblaze B2. Die Einrichtung läuft immer über
-`rclone config`. Anleitungen je Anbieter: <https://rclone.org/docs/>.
+rclone supports more than 70 storage systems, including OneDrive (`onedrive`),
+Dropbox (`dropbox`), pCloud, MEGA, Box, Koofr, Seafile and Backblaze B2. Setup always
+goes through `rclone config`. Guides per provider: <https://rclone.org/docs/>.
 
-### Verbindung prüfen
+### Check the connection
 
-Ob rclone deinen Speicher sieht, kannst du auch im Terminal testen (Name anpassen):
+You can also test in a terminal whether rclone sees your storage (adjust the name):
 
 ```bash
 rclone lsd proton:
@@ -212,7 +222,7 @@ rclone lsd proton:
 rclone ls proton:Wallpapers
 ```
 
-Ob der automatische Abgleich läuft:
+Whether the automatic sync is running:
 
 ```bash
 systemctl --user list-timers plasma-wallpicker-sync.timer
@@ -220,33 +230,33 @@ systemctl --user list-timers plasma-wallpicker-sync.timer
 
 ---
 
-## Schritt 3: Benutzen
+## Step 3: Use it
 
-- **Meta+Alt+W** drücken. Der Picker öffnet sich. Nochmal drücken schließt ihn.
-- Links eine **Kategorie** wählen, dann auf ein Bild **klicken**. Es wird sofort auf allen
-  Bildschirmen gesetzt.
-- **Rechtsklick** auf ein Bild: auch als Sperrbildschirm setzen, Favorit, im Dateimanager zeigen.
-- Unten links:
-  - **Auch Sperrbildschirm**: Jedes gewählte Bild wird auch auf den Sperrbildschirm gesetzt.
-  - **Nach Auswahl schließen**: Das Fenster geht nach dem Klick von selbst zu.
-  - **⟳ Jetzt synchronisieren** (nur bei Cloud): sofort abgleichen.
-  - **📂 Ordner öffnen** und **⚙ Einstellungen**.
+- Press **Meta+Alt+W**. The picker opens. Press it again to close it.
+- Choose a **category** on the left, then **click** an image. It is set on all screens
+  immediately.
+- **Right-click** an image: also set it on the lock screen, favorite it, show it in the
+  file manager.
+- Bottom left:
+  - **Lock screen too**: every image you choose is also set on the lock screen.
+  - **Close after choosing**: the window closes by itself after a click.
+  - **⟳ Sync now** (cloud only): sync immediately.
+  - **📂 Open folder** and **⚙ Settings**.
 
-| Taste | Funktion |
+| Key | Action |
 |---|---|
-| `Strg+F` | Suchen |
-| `Strg+D` | Ausgewähltes Bild als Favorit markieren |
-| `Strg+R` | Zufälliges Wallpaper aus der aktuellen Ansicht |
-| `Strg+,` | Einstellungen |
-| `F5` | Ordner neu einlesen |
-| `Esc` | Schließen |
+| `Ctrl+F` | Search |
+| `Ctrl+D` | Mark the selected image as favorite |
+| `Ctrl+R` | Random wallpaper from the current view |
+| `Ctrl+,` | Settings |
+| `F5` | Rescan the folder |
+| `Esc` | Close |
 
-**Neues Wallpaper von unterwegs (Cloud):** Bild in der App deines Cloud-Speichers in
-`Wallpapers` hochladen. Spätestens 15 Minuten später ist es im Picker, sofort mit
-„Jetzt synchronisieren“.
+**New wallpaper on the go (cloud):** upload an image to `Wallpapers` in your cloud app.
+It shows up in the picker within 15 minutes, or immediately with “Sync now”.
 
-**Zufälliges Wallpaper ohne Fenster**, zum Beispiel für ein zweites Kürzel unter
-Systemeinstellungen → Tastatur → Kurzbefehle:
+**Random wallpaper without the window**, e.g. for a second shortcut under
+System Settings → Keyboard → Shortcuts:
 
 ```bash
 ~/.local/bin/plasma-wallpicker --random
@@ -254,47 +264,48 @@ Systemeinstellungen → Tastatur → Kurzbefehle:
 
 ---
 
-## Aktualisieren
+## Update
 
 ```bash
 cd ~/plasma-wallpicker && git pull && ./install.sh
 ```
 
-Einstellungen, Favoriten und rclone-Verbindungen bleiben erhalten.
+Settings, favorites and rclone connections are kept.
 
 ---
 
-## Fehlerbehebung
+## Troubleshooting
 
-| Problem | Lösung |
+| Problem | Solution |
 |---|---|
-| Tastenkürzel reagiert nicht | Einmal ab- und wieder anmelden. Sonst: Systemeinstellungen → Tastatur → Kurzbefehle → **Neu hinzufügen** → Anwendung → „Plasma Wallpicker“ → Kürzel festlegen |
-| Kürzel ist schon belegt | `SHORTCUT="Meta+Shift+W" ./install.sh` oder in den Systemeinstellungen ändern |
-| Willkommensfenster nochmal sehen | In `~/.config/plasma-wallpicker/config.json` `"setup_done": false` setzen |
-| Remote fehlt in den Einstellungen | Erst `rclone config` ausführen, dann die Einstellungen neu öffnen |
-| „Verbindung testen“ schlägt fehl | Im Terminal `rclone lsd NAME:` ausführen und die Fehlermeldung lesen |
-| Anmeldung abgelaufen (Proton, Google, …) | `rclone config reconnect NAME:` |
-| Picker zeigt „Ordner fehlt“ | Cloud: „Jetzt synchronisieren“. Lokal: in den Einstellungen den richtigen Ordner wählen |
-| Timer läuft, aber nichts kommt an | Log ansehen: `journalctl --user -u plasma-wallpicker-sync.service -n 50` |
-| Vorschaubilder veraltet | `rm -rf ~/.cache/plasma-wallpicker` und Picker neu öffnen |
+| Shortcut does nothing | Log out and back in. Otherwise: System Settings → Keyboard → Shortcuts → **Add New** → Application → “Plasma Wallpicker” → set a shortcut |
+| Shortcut is already taken | `SHORTCUT="Meta+Shift+W" ./install.sh`, or change it in System Settings |
+| Show the welcome dialog again | Set `"setup_done": false` in `~/.config/plasma-wallpicker/config.json` |
+| Switch the language | ⚙ Settings → Language, or set `"language": "de"` / `"en"` in the config file |
+| Remote missing in the settings | Run `rclone config` first, then reopen the settings |
+| “Test connection” fails | Run `rclone lsd NAME:` in a terminal and read the error |
+| Login expired (Proton, Google, …) | `rclone config reconnect NAME:` |
+| Picker says “Folder missing” | Cloud: click “Sync now”. Local: choose the correct folder in the settings |
+| Timer runs but nothing arrives | Check the log: `journalctl --user -u plasma-wallpicker-sync.service -n 50` |
+| Outdated thumbnails | `rm -rf ~/.cache/plasma-wallpicker` and reopen the picker |
 
-Was ein Abgleich tun würde, ohne etwas zu ändern (Namen und Pfad anpassen):
+What a sync would do, without changing anything (adjust name and path):
 
 ```bash
-rclone sync proton:Wallpapers ~/Bilder/Wallpapers -v --dry-run
+rclone sync proton:Wallpapers ~/Pictures/Wallpapers -v --dry-run
 ```
 
 ---
 
-## Deinstallieren
+## Uninstall
 
 ```bash
 cd ~/plasma-wallpicker && ./uninstall.sh
 ```
 
-Das entfernt Programm, Kürzel, Startmenü-Eintrag und Timer. Deine Bilder, die
-Einstellungen und die rclone-Verbindungen bleiben erhalten. Eine rclone-Verbindung
-löschen (Name anpassen):
+This removes the program, the shortcut, the menu entry and the timer. Your images,
+settings and rclone connections are kept. To also delete an rclone connection (adjust
+the name):
 
 ```bash
 rclone config delete proton

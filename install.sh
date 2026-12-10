@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Installiert den Plasma Wallpicker für KDE Plasma (CachyOS / Arch).
+# Installs Plasma Wallpicker for KDE Plasma (CachyOS / Arch).
 #   ./install.sh
-# Optionen per Umgebungsvariable:
-#   SHORTCUT="Meta+Alt+W"   Tastenkürzel für die GUI
-#   SYNC_MINUTES=15         Abstand der automatischen Synchronisierung
+# Options via environment variables:
+#   SHORTCUT="Meta+Alt+W"   keyboard shortcut that opens the picker
+#   SYNC_MINUTES=15         interval of the automatic cloud sync
 set -euo pipefail
 
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -16,17 +16,17 @@ UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
 say() { printf '\e[1;34m==>\e[0m %s\n' "$*"; }
 
-# 1) Abhängigkeiten
+# 1) Dependencies
 missing=()
 python3 -c 'import PyQt6.QtWidgets' 2>/dev/null || missing+=(python-pyqt6)
 command -v rclone >/dev/null || missing+=(rclone)
 if ((${#missing[@]})); then
-    say "Installiere: ${missing[*]}"
+    say "Installing: ${missing[*]}"
     sudo pacman -S --needed --noconfirm "${missing[@]}"
 fi
 
-# 2) Programm + Startmenü-Eintrag
-say "Installiere Programm nach $BIN"
+# 2) Program + application menu entry (English, with German translations)
+say "Installing program to $BIN"
 install -Dm755 "$SRC_DIR/plasma-wallpicker.py" "$BIN"
 
 mkdir -p "$(dirname "$DESKTOP")"
@@ -34,8 +34,10 @@ cat > "$DESKTOP" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Plasma Wallpicker
-GenericName=Hintergrundbild wählen
-Comment=Wallpaper aus einem lokalen Ordner oder Cloud-Speicher auswählen
+GenericName=Wallpaper Picker
+GenericName[de]=Hintergrundbild wählen
+Comment=Pick a wallpaper from a local folder or a cloud storage
+Comment[de]=Wallpaper aus einem lokalen Ordner oder Cloud-Speicher auswählen
 Exec=$BIN
 Icon=preferences-desktop-wallpaper
 Terminal=false
@@ -44,16 +46,18 @@ StartupWMClass=plasma-wallpicker
 Actions=random;sync;
 
 [Desktop Action random]
-Name=Zufälliges Wallpaper
+Name=Random wallpaper
+Name[de]=Zufälliges Wallpaper
 Exec=$BIN --random
 
 [Desktop Action sync]
-Name=Mit Cloud-Speicher synchronisieren
+Name=Sync with cloud storage
+Name[de]=Mit Cloud-Speicher synchronisieren
 Exec=$BIN --sync
 EOF
 
-# 3) Konfiguration: Die Einrichtung (lokaler Ordner oder Cloud) passiert beim
-#    ersten Start im Willkommensfenster bzw. später unter ⚙ Einstellungen.
+# 3) Configuration: the source (local folder or cloud) and the language are chosen
+#    in the welcome dialog on first start, later under ⚙ Settings.
 read_cfg() {
     [[ -f "$CFG_DIR/config.json" ]] || { echo ""; return; }
     python3 -c 'import json,sys
@@ -63,12 +67,12 @@ print(c.get("rclone_remote","") if src=="rclone" else "")' "$CFG_DIR/config.json
 }
 remote="$(read_cfg)"
 
-# 4) Automatische Synchronisierung (systemd user timer)
-say "Richte Sync-Timer ein (alle $SYNC_MINUTES min)"
+# 4) Automatic sync (systemd user timer)
+say "Setting up sync timer (every $SYNC_MINUTES min)"
 mkdir -p "$UNIT_DIR"
 cat > "$UNIT_DIR/plasma-wallpicker-sync.service" <<EOF
 [Unit]
-Description=Wallpaper-Ordner mit dem Cloud-Speicher abgleichen
+Description=Sync the wallpaper folder with the cloud storage
 After=network-online.target
 Wants=network-online.target
 
@@ -78,7 +82,7 @@ ExecStart=$BIN --sync
 EOF
 cat > "$UNIT_DIR/plasma-wallpicker-sync.timer" <<EOF
 [Unit]
-Description=Wallpaper regelmäßig aus dem Cloud-Speicher holen
+Description=Fetch new wallpapers from the cloud storage regularly
 
 [Timer]
 OnBootSec=2min
@@ -93,13 +97,13 @@ systemctl --user daemon-reload
 remote_name="${remote%%:*}"
 if [[ -n "$remote" ]] && rclone listremotes 2>/dev/null | grep -qx "${remote_name}:"; then
     systemctl --user enable --now plasma-wallpicker-sync.timer
-    say "Sync-Timer aktiv ($remote)."
+    say "Sync timer active ($remote)."
 else
-    say "Sync-Timer wird automatisch eingeschaltet, sobald du einen Cloud-Speicher wählst."
+    say "The sync timer is switched on automatically once you choose a cloud storage."
 fi
 
-# 5) Tastenkürzel
-say "Setze Tastenkürzel $SHORTCUT"
+# 5) Keyboard shortcut
+say "Setting keyboard shortcut $SHORTCUT"
 kbuildsycoca6 >/dev/null 2>&1 || true
 if command -v kwriteconfig6 >/dev/null; then
     kwriteconfig6 --file kglobalshortcutsrc --group services \
@@ -109,13 +113,13 @@ fi
 
 cat <<EOF
 
-Fertig!
-  • GUI öffnen:  $SHORTCUT  (oder „Plasma Wallpicker“ im Startmenü)
-  • Funktioniert das Kürzel nicht: einmal ab- und anmelden, oder
-    Systemeinstellungen → Tastatur → Kurzbefehle → „Neu hinzufügen“ → Anwendung
-    → „Plasma Wallpicker“ wählen und Kürzel setzen.
-  • Beim ersten Start fragt dich ein Fenster, woher die Wallpaper kommen sollen:
-    Ordner auf diesem Computer oder Cloud-Speicher (Proton Drive, Google Drive,
-    Nextcloud, SFTP, …). Später änderbar unter ⚙ Einstellungen.
-  • Cloud-Speicher verbinden:  rclone config   (Anleitung: DEPLOY.md)
+Done!
+  • Open the picker:  $SHORTCUT  (or "Plasma Wallpicker" in the application menu)
+  • Shortcut not working? Log out and back in, or go to
+    System Settings → Keyboard → Shortcuts → "Add New" → Application
+    → choose "Plasma Wallpicker" and set a shortcut.
+  • On first start a welcome dialog asks where your wallpapers come from:
+    a folder on this computer or a cloud storage (Proton Drive, Google Drive,
+    Nextcloud, SFTP, …). The language (English/Deutsch) can be switched there too.
+  • Connect a cloud storage:  rclone config   (guide: DEPLOY.md)
 EOF

@@ -14,7 +14,8 @@ Proton Drive: /Wallpapers/        ──rclone (alle 15 min)──►   ~/Bilder
 
 ## Funktionen
 
-- Raster mit Vorschaubildern (werden in `~/.cache/wallpaper-picker` zwischengespeichert)
+- Dunkles, modernes Design: abgerundete Vorschaukarten, Markierung fürs aktive Wallpaper, Favoriten-Stern
+- Raster passt sich der Fenstergröße an, Vorschaubilder werden in `~/.cache/wallpaper-picker` zwischengespeichert
 - Seitenleiste: **Alle**, **★ Favoriten**, **Zuletzt benutzt** und jeder Unterordner
   (auch verschachtelt). Ordner in Proton Drive = Kategorien.
 - Suche, Sortierung (Name / Neueste / Zufällig), Knopf „Zufällig setzen“

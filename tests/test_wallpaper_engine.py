@@ -66,6 +66,10 @@ class WallpaperEngineTest(unittest.TestCase):
         self.assertIn(f'"SteamLibraryPath", "{self.steam.resolve().as_uri()}"', script)
         self.assertIn('"WallpaperWorkShopId", "111"', script)
         self.assertIn('/431960/111/rain.mp4+video"', script)
+        # gentle on the plugin: switch only if needed, write only changed values, source last
+        self.assertIn('if (d.wallpaperPlugin !== "com.github.catsout.wallpaperEngineKde")', script)
+        self.assertIn("if (String(d.readConfig(\"WallpaperSource\", '')) !==", script)
+        self.assertLess(script.index('"WallpaperWorkShopId"'), script.index('"WallpaperSource"'))
 
     def test_apply_wallpaper_sends_folders_to_the_plugin(self):
         folder = str(self.steam / "steamapps/workshop/content/431960/111")

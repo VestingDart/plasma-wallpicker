@@ -144,6 +144,7 @@ woher die Wallpaper kommen sollen. Ab dann öffnet **Meta+Alt+W** jederzeit den 
 plasma-wallpicker --random   # zufälliges Wallpaper ohne Fenster (z. B. für ein zweites Kürzel)
 plasma-wallpicker --sync     # sofort mit dem Cloud-Speicher abgleichen
 plasma-wallpicker --shortcut       # das, was das Kürzel startet (standardmäßig den Wechsler)
+plasma-wallpicker --rescue         # Desktop/Taskleiste weg? Zurück auf ein Bild, Plasma neu starten
 plasma-wallpicker --view carousel  # bestimmte Ansicht öffnen (grid oder carousel)
 ```
 
@@ -174,6 +175,7 @@ plasma_wallpicker/
 ├── config.py                Pfade, config.json und state.json
 ├── library.py               Bilder im Ordner finden
 ├── wallpaper.py             Hintergrund über Plasma setzen
+├── plasma.py                spricht mit plasmashell: wartet beim Neustart, --rescue
 ├── sync.py                  rclone-Sync und systemd-Timer
 ├── wallpaper_engine.py      Wallpaper-Engine-Unterstützung (Steam)
 ├── workshop.py              Workshop-Suche über die Steam-Web-API

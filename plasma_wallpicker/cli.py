@@ -1,9 +1,10 @@
-"""Command line entry point: GUI, --random and --sync."""
+"""Command line entry point: GUI, --random, --sync and --rescue."""
 from __future__ import annotations
 
 import argparse
 import random
 import sys
+from pathlib import Path
 
 from .config import APP, load_config, load_state
 from .i18n import _, set_language
@@ -37,7 +38,16 @@ def main(argv: list[str] | None = None) -> int:
                     help=_("open a specific view: grid or carousel"))
     ap.add_argument("--shortcut", action="store_true",
                     help=_("what the keyboard shortcut runs: opens the view chosen in the settings"))
+    ap.add_argument("--rescue", action="store_true",
+                    help=_("desktop or taskbar gone? switch back to an image and restart Plasma"))
     args = ap.parse_args(argv)
+    if args.rescue:
+        from .plasma import rescue
+        from .wallpaper_engine import is_live
+        image = next((p for p in [state.get("current", "")] + state.get("recent", [])
+                      if p and not is_live(p) and Path(p).is_file()), None)
+        print(rescue(image))
+        return 0
     if args.sync:
         return cli_sync(cfg)
     if args.random:

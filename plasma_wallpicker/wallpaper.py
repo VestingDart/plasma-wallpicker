@@ -7,12 +7,20 @@ import subprocess
 from pathlib import Path
 
 from .config import STATE_FILE, save_json
-from .i18n import _
+from .plasma import evaluate, run_tool
 from .wallpaper_engine import apply_live, is_live
 
 
 def file_url(path: str) -> str:
     return Path(path).resolve().as_uri()
+
+
+def image_script(path: str) -> str:
+    """Plasma script for an image; only switches the plugin where it is a different one."""
+    return ("for (const d of desktops()) {"
+            " if (d.wallpaperPlugin !== 'org.kde.image') d.wallpaperPlugin = 'org.kde.image';"
+            " d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];"
+            f" d.writeConfig('Image', {json.dumps(file_url(path))}); }}")
 
 
 def apply_wallpaper(path: str, lockscreen: bool = False) -> str | None:
@@ -23,27 +31,11 @@ def apply_wallpaper(path: str, lockscreen: bool = False) -> str | None:
     """
     if is_live(path):
         return apply_live(path)
-    error = None
     exe = shutil.which("plasma-apply-wallpaperimage")
     if exe:
-        r = subprocess.run([exe, path], capture_output=True, text=True, timeout=15)
-        if r.returncode != 0:
-            error = (r.stderr or r.stdout).strip() or _("plasma-apply-wallpaperimage failed")
+        error = run_tool([exe, path])
     else:
-        qdbus = shutil.which("qdbus6") or shutil.which("qdbus")
-        if not qdbus:
-            return _("Neither plasma-apply-wallpaperimage nor qdbus was found.")
-        script = (
-            "for (const d of desktops()) {"
-            " d.wallpaperPlugin = 'org.kde.image';"
-            " d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];"
-            f" d.writeConfig('Image', {json.dumps(file_url(path))}); }}"
-        )
-        r = subprocess.run([qdbus, "org.kde.plasmashell", "/PlasmaShell",
-                            "org.kde.PlasmaShell.evaluateScript", script],
-                           capture_output=True, text=True, timeout=15)
-        if r.returncode != 0:
-            error = (r.stderr or r.stdout).strip() or _("qdbus failed")
+        error = evaluate(image_script(path))
 
     if lockscreen:
         kw = shutil.which("kwriteconfig6") or shutil.which("kwriteconfig5")

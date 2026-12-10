@@ -58,7 +58,7 @@ Icon=preferences-desktop-wallpaper
 Terminal=false
 Categories=Utility;Settings;DesktopSettings;
 StartupWMClass=plasma-wallpicker
-Actions=switcher;random;sync;
+Actions=switcher;random;sync;rescue;
 
 [Desktop Action switcher]
 Name=Wallpaper switcher
@@ -74,6 +74,11 @@ Exec=$BIN --random
 Name=Sync with cloud storage
 Name[de]=Mit Cloud-Speicher synchronisieren
 Exec=$BIN --sync
+
+[Desktop Action rescue]
+Name=Repair desktop and taskbar
+Name[de]=Desktop und Taskleiste reparieren
+Exec=$BIN --rescue
 EOF
 
 # what the keyboard shortcut starts: the switcher (or the view chosen in the settings)

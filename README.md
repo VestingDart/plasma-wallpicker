@@ -142,6 +142,7 @@ again to close it).
 plasma-wallpicker --random   # set a random wallpaper without the window (e.g. for a second shortcut)
 plasma-wallpicker --sync     # sync with the cloud storage right now
 plasma-wallpicker --shortcut       # what the shortcut runs (the switcher by default)
+plasma-wallpicker --rescue         # desktop/taskbar gone? back to an image, restart Plasma
 plasma-wallpicker --view carousel  # open a specific view (grid or carousel)
 ```
 
@@ -172,6 +173,7 @@ plasma_wallpicker/
 ├── config.py                paths, config.json and state.json
 ├── library.py               finding images in the folder
 ├── wallpaper.py             setting the wallpaper through Plasma
+├── plasma.py                talks to plasmashell: waits while it restarts, --rescue
 ├── sync.py                  rclone sync and the systemd timer
 ├── wallpaper_engine.py      Wallpaper Engine (Steam) support
 ├── workshop.py              Workshop search through the Steam Web API

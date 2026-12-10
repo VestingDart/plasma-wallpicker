@@ -348,6 +348,7 @@ Einstellungen, Favoriten und rclone-Verbindungen bleiben erhalten.
 | Problem | Lösung |
 |---|---|
 | Tastenkürzel reagiert nicht | `./install.sh` nochmal in deiner Plasma-Sitzung ausführen (es setzt das Kürzel in der laufenden Sitzung und meldet „Shortcut active“). Sonst: Systemeinstellungen → Tastatur → Kurzbefehle → nach „Wallpaper-Wechsler“ suchen und das Kürzel dort setzen. Achte darauf, dass „Plasma Wallpicker“ nicht auch Meta+Alt+W hat |
+| „Cannot find 'org.kde.PlasmaShell.evaluateScript'“ oder die Taskleiste ist weg | plasmashell (Desktop und Taskleiste) ist abgestürzt, meist im Wallpaper-Engine-Plugin. Der Picker wartet jetzt, bis es neu gestartet ist. Bleibt die Taskleiste weg: mit Strg+Alt+T ein Terminal öffnen (oder Alt+Leertaste → „Desktop und Taskleiste reparieren“) und `plasma-wallpicker --rescue` ausführen. Das stellt auf dein letztes Bild zurück und startet Plasma neu. Passiert es immer bei einem bestimmten Live-Wallpaper, läuft genau das (oft eine *Szene*) mit dem Plugin auf deinem System nicht: ein anderes nehmen. Absturz-Details: `coredumpctl list plasmashell` |
 | Kürzel ist schon belegt | `SHORTCUT="Meta+Shift+W" ./install.sh` oder in den Systemeinstellungen ändern |
 | Willkommensfenster nochmal sehen | In `~/.config/plasma-wallpicker/config.json` `"setup_done": false` setzen |
 | Remote fehlt in den Einstellungen | Erst `rclone config` ausführen, dann die Einstellungen neu öffnen |

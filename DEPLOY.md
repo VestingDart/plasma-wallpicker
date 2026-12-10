@@ -346,6 +346,7 @@ Settings, favorites and rclone connections are kept.
 | Problem | Solution |
 |---|---|
 | Shortcut does nothing | Run `./install.sh` again inside your Plasma session (it sets the shortcut in the running session and says “Shortcut active”). Otherwise: System Settings → Keyboard → Shortcuts → search “Wallpaper Switcher” and set the shortcut there. Make sure “Plasma Wallpicker” does not also have Meta+Alt+W |
+| “Cannot find 'org.kde.PlasmaShell.evaluateScript'” or the taskbar is gone | plasmashell (desktop and taskbar) crashed, usually inside the Wallpaper Engine plugin. The picker now waits for it to restart. If the taskbar stays gone: open a terminal with Ctrl+Alt+T (or Alt+Space → “Repair desktop and taskbar”) and run `plasma-wallpicker --rescue`. It switches back to your last image and restarts Plasma. If it keeps happening with one live wallpaper, that wallpaper (often a *scene*) does not work with the plugin on your system: use another one. Crash details: `coredumpctl list plasmashell` |
 | Shortcut is already taken | `SHORTCUT="Meta+Shift+W" ./install.sh`, or change it in System Settings |
 | Show the welcome dialog again | Set `"setup_done": false` in `~/.config/plasma-wallpicker/config.json` |
 | Switch the language | ⚙ Settings → Language, or set `"language": "de"` / `"en"` in the config file |

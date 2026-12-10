@@ -10,8 +10,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -144,9 +142,14 @@ def plasma_script(item: LiveWallpaper) -> str:
         "WallpaperWorkShopId": item.workshop_id,
         "WallpaperSource": source,
     }
-    writes = " ".join(f"d.writeConfig({json.dumps(k)}, {json.dumps(v)});" for k, v in values.items())
+    # Every write makes the plugin reload, and reloading again while it is still starting a
+    # wallpaper can crash plasmashell. So: switch the plugin only if needed, write only what
+    # changed, and the source (which starts playback) last.
+    writes = " ".join(
+        f"if (String(d.readConfig({json.dumps(k)}, '')) !== {json.dumps(v)})"
+        f" d.writeConfig({json.dumps(k)}, {json.dumps(v)});" for k, v in values.items())
     return ("for (const d of desktops()) {"
-            f" d.wallpaperPlugin = {json.dumps(PLUGIN_ID)};"
+            f" if (d.wallpaperPlugin !== {json.dumps(PLUGIN_ID)}) d.wallpaperPlugin = {json.dumps(PLUGIN_ID)};"
             f" d.currentConfigGroup = ['Wallpaper', {json.dumps(PLUGIN_ID)}, 'General'];"
             f" {writes} }}")
 
@@ -160,12 +163,5 @@ def apply_live(path: str) -> str | None:
     if not plugin_installed():
         return _("The KDE plugin for Wallpaper Engine is not installed.\n"
                  "Install “wallpaper-engine-kde-plugin” (AUR) and log out and back in.")
-    qdbus = shutil.which("qdbus6") or shutil.which("qdbus")
-    if not qdbus:
-        return _("Neither plasma-apply-wallpaperimage nor qdbus was found.")
-    r = subprocess.run([qdbus, "org.kde.plasmashell", "/PlasmaShell",
-                        "org.kde.PlasmaShell.evaluateScript", plasma_script(item)],
-                       capture_output=True, text=True, timeout=15)
-    if r.returncode != 0:
-        return (r.stderr or r.stdout).strip() or _("qdbus failed")
-    return None
+    from .plasma import evaluate
+    return evaluate(plasma_script(item))

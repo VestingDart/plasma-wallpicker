@@ -240,4 +240,18 @@ DE = {
     "Unsorted": "Nicht einsortiert",
     "✓  Added to favorites": "✓  Zu Favoriten hinzugefügt",
     "✓  Moved {n} to “{folder}”": "✓  {n} nach „{folder}“ verschoben",
+    # plasmashell crashed or restarting, and repairing it
+    "Plasma (desktop and taskbar) is not running – it probably crashed, often inside the Wallpaper Engine plugin.\nIf the taskbar does not come back, open a terminal (Ctrl+Alt+T) and run:  plasma-wallpicker --rescue":
+        "Plasma (Desktop und Taskleiste) läuft gerade nicht – vermutlich abgestürzt, oft im "
+        "Wallpaper-Engine-Plugin.\nKommt die Taskleiste nicht zurück, ein Terminal öffnen "
+        "(Strg+Alt+T) und ausführen:  plasma-wallpicker --rescue",
+    "desktop or taskbar gone? switch back to an image and restart Plasma":
+        "Desktop oder Taskleiste weg? Zurück auf ein Bild stellen und Plasma neu starten",
+    "Switched {n} desktop(s) from Wallpaper Engine back to an image.":
+        "{n} Desktop(s) von Wallpaper Engine zurück auf ein Bild gestellt.",
+    "No desktop uses Wallpaper Engine; only restarting Plasma.":
+        "Kein Desktop nutzt Wallpaper Engine; Plasma wird nur neu gestartet.",
+    "✓  Desktop and taskbar are back.": "✓  Desktop und Taskleiste sind wieder da.",
+    "Plasma did not start. Log out and back in, or restart the computer.":
+        "Plasma ist nicht gestartet. Ab- und wieder anmelden oder den Rechner neu starten.",
 }

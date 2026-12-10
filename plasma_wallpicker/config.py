@@ -34,7 +34,7 @@ def default_config() -> dict:
         "also_lockscreen": False,
         "setup_done": False,           # welcome dialog already shown?
         "language": "en",              # "en" or "de"
-        "view": "grid",                # "grid" or "carousel"
+        "shortcut_view": "carousel",   # what the keyboard shortcut opens: "carousel" or "grid"
         "wallpaper_engine": True,      # also show Wallpaper Engine wallpapers from Steam
     }
 
@@ -69,6 +69,7 @@ def load_config() -> dict:
             cfg["source"] = "rclone"
         if "setup_done" not in raw:
             cfg["setup_done"] = True
+    cfg.pop("view", None)  # older versions: one view for everything, now see shortcut_view
     return cfg
 
 

@@ -141,7 +141,13 @@ DE = {
     # carousel view
     "Carousel": "Karussell",
     "Grid": "Raster",
-    "View": "Ansicht",
+    "Shortcut opens": "Tastenkürzel öffnet",
+    "Switcher (carousel)": "Wechsler (Karussell)",
+    "Main window (grid)": "Hauptfenster (Raster)",
+    "Opening the app normally always shows the main window.":
+        "Beim normalen Öffnen der App kommt immer das Hauptfenster.",
+    "what the keyboard shortcut runs: opens the view chosen in the settings":
+        "das ruft das Tastenkürzel auf: öffnet die in den Einstellungen gewählte Ansicht",
     "Folder": "Ordner",
     "Desktop & lock": "Desktop & Sperrbildschirm",
     "Also set the lock screen (L)": "Auch den Sperrbildschirm setzen (L)",

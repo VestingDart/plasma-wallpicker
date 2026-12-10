@@ -144,7 +144,7 @@ class Picker(QMainWindow):
         if views is not None:
             btn_carousel = QPushButton("◧  " + _("Carousel"))
             btn_carousel.setToolTip(_("Switch to the carousel view"))
-            btn_carousel.clicked.connect(lambda: self.views.show("carousel", remember=True))
+            btn_carousel.clicked.connect(lambda: self.views.show("carousel"))
             head.addWidget(btn_carousel)
         btn_workshop = QPushButton("⬇  " + _("Workshop"))
         btn_workshop.setToolTip(_("Get more live wallpapers from the Steam Workshop (needs "
@@ -240,12 +240,7 @@ class Picker(QMainWindow):
 
     def open_settings(self, preset_source: str | None = None):
         old_dir, old_lang = self.cfg["wallpaper_dir"], self.cfg.get("language", "en")
-        old_view = self.cfg.get("view", "grid")
         if SettingsDialog(self, self.cfg, preset_source or None).exec():
-            if self.views is not None and self.cfg.get("view", "grid") != old_view \
-                    and self.cfg.get("language", "en") == old_lang:
-                self.views.show(self.cfg["view"])
-                return
             if self.cfg.get("language", "en") != old_lang:
                 restart_app()
                 return

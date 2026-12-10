@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-![Plasma Wallpicker, Karussell-Ansicht](docs/carousel.de.png)
+![Plasma Wallpicker, Wechsler](docs/carousel.de.png)
 
 ![Plasma Wallpicker, Rasteransicht](docs/screenshot.de.png)
 
@@ -24,13 +24,14 @@ Woher die Bilder kommen, entscheidest du beim ersten Start:
 Cloud: /Wallpapers/         ──rclone (alle 15 min)──►   ~/Bilder/Wallpapers/
    ├─ Natur/Berge/…                                               │   ◄── oder direkt lokal
    ├─ Anime/…                                                     ▼
-   └─ Minimal/…                                   Meta+Alt+W → Picker → Klick
+   └─ Minimal/…                                   Meta+Alt+W → Wechsler → Klick
 ```
 
 ## Funktionen
 
-- **Zwei Ansichten:** das **Raster** (unten) und ein **Karussell** im Vollbild mit schrägen
-  Karten, das gewählte Wallpaper groß in der Mitte und verschwommen als Hintergrund
+- **Läuft wie ein normales Programm** aus dem Startmenü (das **Raster**, unten), und das
+  Kürzel **Meta+Alt+W** öffnet zusätzlich einen **Wechsler** im Vollbild: schräge Karten,
+  das gewählte Wallpaper groß in der Mitte und verschwommen als Hintergrund
 - **Wallpaper Engine**-Live-Wallpaper aus Steam, dazu ein Knopf, um mehr aus dem Workshop zu holen
 - Warnt, wenn ein Bild **kleiner als dein Bildschirm** ist (es würde unscharf wirken)
 - **Willkommensfenster** beim ersten Start: lokaler Ordner, Cloud-Speicher oder überspringen
@@ -121,18 +122,20 @@ cd plasma-wallpicker
 ```
 
 Das Skript installiert bei Bedarf `python-pyqt6` und `rclone`, legt einen Startmenü-Eintrag
-an, setzt das Kürzel **Meta+Alt+W** und richtet einen Sync-Timer ein, der nur läuft, wenn
+an, legt das Kürzel **Meta+Alt+W** auf den Wechsler und richtet einen Sync-Timer ein, der nur läuft, wenn
 du einen Cloud-Speicher nutzt. Anderes Kürzel: `SHORTCUT="Meta+Shift+W" ./install.sh`
 
-Danach **Meta+Alt+W** drücken. Beim ersten Start fragt dich der Picker, woher die
-Wallpaper kommen sollen.
+Danach **Plasma Wallpicker** aus dem Startmenü starten. Beim ersten Start fragt es dich,
+woher die Wallpaper kommen sollen. Ab dann öffnet **Meta+Alt+W** jederzeit den Wechsler
+(nochmal drücken schließt ihn).
 
 ## Weitere Aufrufe
 
 ```bash
 plasma-wallpicker --random   # zufälliges Wallpaper ohne Fenster (z. B. für ein zweites Kürzel)
 plasma-wallpicker --sync     # sofort mit dem Cloud-Speicher abgleichen
-plasma-wallpicker --view carousel   # bestimmte Ansicht öffnen (grid oder carousel)
+plasma-wallpicker --shortcut       # das, was das Kürzel startet (standardmäßig den Wechsler)
+plasma-wallpicker --view carousel  # bestimmte Ansicht öffnen (grid oder carousel)
 ```
 
 ## Einstellungen
@@ -149,7 +152,7 @@ Am einfachsten über **⚙ Einstellungen** im Picker. Gespeichert wird alles in
 | `sync_mode`         | `mirror` = Spiegel (lokal = Cloud), `copy` = nur hinzufügen, lokal nie löschen |
 | `close_after_apply` | Fenster nach Auswahl schließen |
 | `also_lockscreen`   | Sperrbildschirm immer mit ändern |
-| `view`              | `grid` (Raster) oder `carousel` (Karussell), umschaltbar per Knopf im Fenster |
+| `shortcut_view`     | was das Kürzel öffnet: `carousel` (Wechsler, Standard) oder `grid` (Hauptfenster) |
 | `wallpaper_engine`  | `true` = auch Wallpaper-Engine-Wallpaper aus Steam anzeigen |
 | `steam_api_key`     | dein Steam-Web-API-Schlüssel für die Workshop-Suche (im Workshop-Fenster eintragen) |
 
@@ -171,7 +174,7 @@ plasma_wallpicker/
     ├── instance.py          nur eine Instanz, Neustart
     ├── theme.py             Dark Theme: Farben, Palette, Stylesheet
     ├── main_window.py       Seitenleiste, Raster, Sync, Aktionen
-    ├── carousel.py          Karussell-Ansicht im Vollbild
+    ├── carousel.py          Wechsler (Karussell) im Vollbild
     ├── quality.py           Warnung bei zu kleinen Bildern
     ├── workshop.py          Fenster für die Workshop-Suche
     ├── welcome.py           Dialog beim ersten Start

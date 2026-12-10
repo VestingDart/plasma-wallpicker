@@ -35,10 +35,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sync", action="store_true", help=_("sync the folder with the cloud storage (rclone)"))
     ap.add_argument("--view", choices=("grid", "carousel"),
                     help=_("open a specific view: grid or carousel"))
+    ap.add_argument("--shortcut", action="store_true",
+                    help=_("what the keyboard shortcut runs: opens the view chosen in the settings"))
     args = ap.parse_args(argv)
     if args.sync:
         return cli_sync(cfg)
     if args.random:
         return cli_random(cfg, state)
     from .gui.app import run_gui  # Qt is only imported when the GUI is needed
-    return run_gui(cfg, state, args.view)
+    view = args.view or (cfg.get("shortcut_view", "carousel") if args.shortcut else "grid")
+    return run_gui(cfg, state, view)

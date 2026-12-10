@@ -24,13 +24,14 @@ You decide on first start where the images come from:
 Cloud: /Wallpapers/         ──rclone (every 15 min)──►   ~/Pictures/Wallpapers/
    ├─ Nature/Mountains/…                                          │   ◄── or locally only
    ├─ Anime/…                                                     ▼
-   └─ Minimal/…                                   Meta+Alt+W → picker → click
+   └─ Minimal/…                                   Meta+Alt+W → switcher → click
 ```
 
 ## Features
 
-- **Two views:** the **grid** (below) and a fullscreen **carousel** with slanted cards,
-  the selected wallpaper large in the middle and blurred as the background
+- **Runs like a normal app** from the application menu (the **grid**, below), and the
+  shortcut **Meta+Alt+W** opens a fullscreen **switcher** on top: slanted cards, the selected
+  wallpaper large in the middle and blurred as the background
 - **Wallpaper Engine** live wallpapers from Steam, plus a button to get more from the Workshop
 - Warns when an image is **smaller than your screen** (it would look blurry)
 - **Welcome dialog** on first start: local folder, cloud storage, or skip
@@ -119,17 +120,20 @@ cd plasma-wallpicker
 ```
 
 The script installs `python-pyqt6` and `rclone` if needed, adds an application menu
-entry, sets the shortcut **Meta+Alt+W** and sets up a sync timer that only runs when you
+entry, binds the shortcut **Meta+Alt+W** to the switcher and sets up a sync timer that only runs when you
 use a cloud storage. Different shortcut: `SHORTCUT="Meta+Shift+W" ./install.sh`
 
-Then press **Meta+Alt+W**. On first start the picker asks where your wallpapers come from.
+Then start **Plasma Wallpicker** from the application menu. On first start it asks where your
+wallpapers come from. After that, **Meta+Alt+W** opens the switcher at any time (press it
+again to close it).
 
 ## Command line
 
 ```bash
 plasma-wallpicker --random   # set a random wallpaper without the window (e.g. for a second shortcut)
 plasma-wallpicker --sync     # sync with the cloud storage right now
-plasma-wallpicker --view carousel   # open a specific view (grid or carousel)
+plasma-wallpicker --shortcut       # what the shortcut runs (the switcher by default)
+plasma-wallpicker --view carousel  # open a specific view (grid or carousel)
 ```
 
 ## Configuration
@@ -146,7 +150,7 @@ The easiest way is **⚙ Settings** inside the picker. Everything is stored in
 | `sync_mode`         | `mirror` = local = cloud, `copy` = only add new images, never delete locally |
 | `close_after_apply` | close the window after choosing |
 | `also_lockscreen`   | always change the lock screen too |
-| `view`              | `grid` or `carousel` (switch with the button in the window) |
+| `shortcut_view`     | what the shortcut opens: `carousel` (switcher, default) or `grid` (main window) |
 | `wallpaper_engine`  | `true` = also show Wallpaper Engine wallpapers from Steam |
 | `steam_api_key`     | your Steam Web API key for the Workshop search (set in the Workshop window) |
 
@@ -168,7 +172,7 @@ plasma_wallpicker/
     ├── instance.py          single instance and restart
     ├── theme.py             dark theme: colors, palette, stylesheet
     ├── main_window.py       sidebar, grid, sync, actions
-    ├── carousel.py          fullscreen carousel view
+    ├── carousel.py          fullscreen switcher (carousel)
     ├── quality.py           warning for low-resolution images
     ├── workshop.py          Workshop search window
     ├── welcome.py           first start dialog

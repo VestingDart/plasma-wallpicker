@@ -12,6 +12,7 @@ SYNC_MINUTES="${SYNC_MINUTES:-15}"
 BIN="$HOME/.local/bin/plasma-wallpicker"
 APP_DIR="$HOME/.local/share/plasma-wallpicker"
 DESKTOP="$HOME/.local/share/applications/plasma-wallpicker.desktop"
+SWITCHER="$HOME/.local/share/applications/plasma-wallpicker-switcher.desktop"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-wallpicker"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
@@ -50,11 +51,11 @@ Icon=preferences-desktop-wallpaper
 Terminal=false
 Categories=Utility;Settings;DesktopSettings;
 StartupWMClass=plasma-wallpicker
-Actions=carousel;random;sync;
+Actions=switcher;random;sync;
 
-[Desktop Action carousel]
-Name=Carousel view
-Name[de]=Karussell-Ansicht
+[Desktop Action switcher]
+Name=Wallpaper switcher
+Name[de]=Wallpaper-Wechsler
 Exec=$BIN --view carousel
 
 [Desktop Action random]
@@ -66,6 +67,21 @@ Exec=$BIN --random
 Name=Sync with cloud storage
 Name[de]=Mit Cloud-Speicher synchronisieren
 Exec=$BIN --sync
+EOF
+
+# what the keyboard shortcut starts: the switcher (or the view chosen in the settings)
+cat > "$SWITCHER" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Wallpaper Switcher
+Name[de]=Wallpaper-Wechsler
+Comment=Quickly switch the wallpaper (Plasma Wallpicker)
+Comment[de]=Schnell das Wallpaper wechseln (Plasma Wallpicker)
+Exec=$BIN --shortcut
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Utility;DesktopSettings;
+StartupWMClass=plasma-wallpicker
 EOF
 
 # 3) Configuration: the source (local folder or cloud) and the language are chosen
@@ -118,18 +134,22 @@ fi
 say "Setting keyboard shortcut $SHORTCUT"
 kbuildsycoca6 >/dev/null 2>&1 || true
 if command -v kwriteconfig6 >/dev/null; then
+    # older versions put the shortcut on the main entry: move it to the switcher
     kwriteconfig6 --file kglobalshortcutsrc --group services \
-        --group plasma-wallpicker.desktop --key _launch "$SHORTCUT"
+        --group plasma-wallpicker.desktop --key _launch --delete 2>/dev/null || true
+    kwriteconfig6 --file kglobalshortcutsrc --group services \
+        --group plasma-wallpicker-switcher.desktop --key _launch "$SHORTCUT"
     systemctl --user restart plasma-kglobalaccel.service 2>/dev/null || true
 fi
 
 cat <<EOF
 
 Done!
-  • Open the picker:  $SHORTCUT  (or "Plasma Wallpicker" in the application menu)
+  • The app:  "Plasma Wallpicker" in the application menu (opens like any program)
+  • Quick switcher:  $SHORTCUT  (press again to close it)
   • Shortcut not working? Log out and back in, or go to
     System Settings → Keyboard → Shortcuts → "Add New" → Application
-    → choose "Plasma Wallpicker" and set a shortcut.
+    → choose "Wallpaper Switcher" and set a shortcut.
   • On first start a welcome dialog asks where your wallpapers come from:
     a folder on this computer or a cloud storage (Proton Drive, Google Drive,
     Nextcloud, SFTP, …). The language (English/Deutsch) can be switched there too.

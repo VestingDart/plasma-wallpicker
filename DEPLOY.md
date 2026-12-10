@@ -21,7 +21,7 @@ shows your wallpapers.
      [Nextcloud / WebDAV](#nextcloud--webdav-self-hosted) ·
      [SFTP / own server / NAS](#sftp--own-server--nas-self-hosted) ·
      [Other providers](#other-providers)
-5. [Use it](#step-3-use-it) · [Carousel](#carousel-view) · [Wallpaper Engine](#wallpaper-engine-live-wallpapers)
+5. [Use it](#step-3-use-it) · [Switcher](#switcher-carousel) · [Wallpaper Engine](#wallpaper-engine-live-wallpapers)
 6. [Update](#update) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall)
 
 ---
@@ -45,7 +45,7 @@ The script
 - installs `python-pyqt6` and `rclone` if needed (asks for your sudo password),
 - copies the program to `~/.local/share/plasma-wallpicker/` and links it as `~/.local/bin/plasma-wallpicker`,
 - adds **“Plasma Wallpicker”** to the application menu,
-- sets the keyboard shortcut **Meta+Alt+W** (Meta = Windows key),
+- adds **“Wallpaper Switcher”** and binds the keyboard shortcut **Meta+Alt+W** to it (Meta = Windows key),
 - sets up a timer for the automatic cloud sync. It only runs when you use a cloud storage.
 
 > Different shortcut or sync interval:
@@ -55,7 +55,7 @@ The script
 
 ## Step 2: First start: choose a source
 
-Press **Meta+Alt+W** (or start “Plasma Wallpicker” from the application menu). On first
+Start **“Plasma Wallpicker”** from the application menu (or press **Meta+Alt+W**). On first
 start a welcome dialog appears:
 
 <img src="docs/welcome.png" alt="Welcome dialog" width="560">
@@ -232,7 +232,10 @@ systemctl --user list-timers plasma-wallpicker-sync.timer
 
 ## Step 3: Use it
 
-- Press **Meta+Alt+W**. The picker opens. Press it again to close it.
+- Start **Plasma Wallpicker** from the application menu like any program. The main window
+  (grid) opens.
+- Press **Meta+Alt+W** to open the **switcher** on top, also while the main window is open.
+  Press it again to close it.
 - Choose a **category** on the left, then **click** an image. It is set on all screens
   immediately.
 - **Right-click** an image: also set it on the lock screen, favorite it, show it in the
@@ -264,10 +267,11 @@ System Settings → Keyboard → Shortcuts:
 
 ---
 
-## Carousel view
+## Switcher (carousel)
 
-Click **◧ Carousel** at the top of the picker (or choose it in ⚙ Settings → View). From then
-on the shortcut opens a fullscreen carousel. **▦ Grid** at the bottom switches back.
+**Meta+Alt+W** opens the switcher in fullscreen, or click **◧ Carousel** at the top of the main
+window. **▦ Grid** at the bottom brings you to the main window. Want the shortcut to open the
+main window instead? ⚙ Settings → **Shortcut opens**.
 
 | Key | Action |
 |---|---|

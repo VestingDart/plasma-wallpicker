@@ -17,14 +17,14 @@ PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 _server: QLocalServer | None = None
 
 
-def acquire() -> QLocalServer | None:
+def acquire(view: str) -> QLocalServer | None:
     """Becomes the running instance. Returns None if another instance was
-    found; that one has then been told to toggle its window."""
+    found; that one has then been asked to show (or toggle) ``view``."""
     global _server
     sock = QLocalSocket()
     sock.connectToServer(SERVER_NAME)
     if sock.waitForConnected(300):
-        sock.write(b"toggle")
+        sock.write(f"show:{view}".encode())
         sock.flush()
         sock.waitForBytesWritten(300)
         return None

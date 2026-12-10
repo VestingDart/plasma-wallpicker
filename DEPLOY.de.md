@@ -21,7 +21,7 @@ Tastenkürzel, das deine Wallpaper anzeigt.
      [Nextcloud / WebDAV](#nextcloud--webdav-selbst-gehostet) ·
      [SFTP / eigener Server / NAS](#sftp--eigener-server--nas-selbst-gehostet) ·
      [Andere Anbieter](#andere-anbieter)
-5. [Benutzen](#schritt-3-benutzen) · [Karussell](#karussell-ansicht) · [Wallpaper Engine](#wallpaper-engine-live-wallpaper)
+5. [Benutzen](#schritt-3-benutzen) · [Wechsler](#wechsler-karussell) · [Wallpaper Engine](#wallpaper-engine-live-wallpaper)
 6. [Aktualisieren](#aktualisieren) · [Fehlerbehebung](#fehlerbehebung) · [Deinstallieren](#deinstallieren)
 
 ---
@@ -45,7 +45,7 @@ Das Skript
 - installiert bei Bedarf `python-pyqt6` und `rclone` (fragt nach deinem sudo-Passwort),
 - kopiert das Programm nach `~/.local/share/plasma-wallpicker/` und verlinkt es als `~/.local/bin/plasma-wallpicker`,
 - legt den Startmenü-Eintrag **„Plasma Wallpicker“** an,
-- setzt das Tastenkürzel **Meta+Alt+W** (Meta = Windows-Taste),
+- legt **„Wallpaper-Wechsler“** an und setzt dafür das Tastenkürzel **Meta+Alt+W** (Meta = Windows-Taste),
 - richtet einen Timer für den automatischen Cloud-Abgleich ein. Der läuft nur, wenn du
   einen Cloud-Speicher nutzt.
 
@@ -56,7 +56,7 @@ Das Skript
 
 ## Schritt 2: Erster Start: Quelle wählen
 
-Drück **Meta+Alt+W** (oder starte „Plasma Wallpicker“ aus dem Startmenü). Beim ersten
+Starte **„Plasma Wallpicker“** aus dem Startmenü (oder drück **Meta+Alt+W**). Beim ersten
 Start erscheint ein Willkommensfenster:
 
 <img src="docs/welcome.de.png" alt="Willkommensfenster" width="560">
@@ -234,7 +234,10 @@ systemctl --user list-timers plasma-wallpicker-sync.timer
 
 ## Schritt 3: Benutzen
 
-- **Meta+Alt+W** drücken. Der Picker öffnet sich. Nochmal drücken schließt ihn.
+- **Plasma Wallpicker** wie jedes Programm aus dem Startmenü starten. Das Hauptfenster
+  (Raster) öffnet sich.
+- **Meta+Alt+W** öffnet zusätzlich den **Wechsler** im Vollbild, auch wenn das Hauptfenster
+  offen ist. Nochmal drücken schließt ihn.
 - Links eine **Kategorie** wählen, dann auf ein Bild **klicken**. Es wird sofort auf allen
   Bildschirmen gesetzt.
 - **Rechtsklick** auf ein Bild: auch als Sperrbildschirm setzen, Favorit, im Dateimanager zeigen.
@@ -266,10 +269,11 @@ Systemeinstellungen → Tastatur → Kurzbefehle:
 
 ---
 
-## Karussell-Ansicht
+## Wechsler (Karussell)
 
-Oben im Picker auf **◧ Karussell** klicken (oder in ⚙ Einstellungen → Ansicht wählen). Ab
-dann öffnet das Tastenkürzel ein Karussell im Vollbild. **▦ Raster** unten schaltet zurück.
+**Meta+Alt+W** öffnet den Wechsler im Vollbild, oder oben im Hauptfenster auf **◧ Karussell**
+klicken. **▦ Raster** unten bringt dich ins Hauptfenster. Soll das Kürzel lieber das
+Hauptfenster öffnen? ⚙ Einstellungen → **Tastenkürzel öffnet**.
 
 | Taste | Aktion |
 |---|---|

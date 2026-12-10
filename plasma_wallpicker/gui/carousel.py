@@ -769,4 +769,4 @@ class Carousel(QWidget):
 
     def to_grid(self):
         if self.views is not None:
-            self.views.show("grid", remember=True)
+            self.views.show("grid")

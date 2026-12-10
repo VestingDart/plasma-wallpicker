@@ -35,7 +35,7 @@ cat > "$DESKTOP" <<EOF
 Type=Application
 Name=Plasma Wallpicker
 GenericName=Hintergrundbild wählen
-Comment=Wallpaper aus dem Proton-Drive-Ordner auswählen
+Comment=Wallpaper aus einem lokalen Ordner oder Cloud-Speicher auswählen
 Exec=$BIN
 Icon=preferences-desktop-wallpaper
 Terminal=false
@@ -48,33 +48,27 @@ Name=Zufälliges Wallpaper
 Exec=$BIN --random
 
 [Desktop Action sync]
-Name=Mit Proton Drive synchronisieren
+Name=Mit Cloud-Speicher synchronisieren
 Exec=$BIN --sync
 EOF
 
-# 3) Konfiguration (nur beim ersten Mal abfragen)
-if [[ ! -f "$CFG_DIR/config.json" ]]; then
-    pics="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")"
-    read -rp "Lokaler Wallpaper-Ordner [$pics/Wallpapers]: " wdir
-    wdir="${wdir:-$pics/Wallpapers}"
-    read -rp "rclone-Remote und Ordner in Proton Drive [proton:Wallpapers]: " remote
-    remote="${remote:-proton:Wallpapers}"
-    mkdir -p "$CFG_DIR" "$wdir"
-    WDIR="$wdir" REMOTE="$remote" python3 - "$CFG_DIR/config.json" <<'PY'
-import json, os, sys
-json.dump({"wallpaper_dir": os.environ["WDIR"], "rclone_remote": os.environ["REMOTE"],
-           "close_after_apply": False, "also_lockscreen": False},
-          open(sys.argv[1], "w"), indent=2, ensure_ascii=False)
-PY
-fi
-remote="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["rclone_remote"])' "$CFG_DIR/config.json")"
+# 3) Konfiguration: Die Einrichtung (lokaler Ordner oder Cloud) passiert beim
+#    ersten Start im Willkommensfenster bzw. später unter ⚙ Einstellungen.
+read_cfg() {
+    [[ -f "$CFG_DIR/config.json" ]] || { echo ""; return; }
+    python3 -c 'import json,sys
+c=json.load(open(sys.argv[1]))
+src=c.get("source") or ("rclone" if c.get("rclone_remote") else "local")
+print(c.get("rclone_remote","") if src=="rclone" else "")' "$CFG_DIR/config.json"
+}
+remote="$(read_cfg)"
 
 # 4) Automatische Synchronisierung (systemd user timer)
 say "Richte Sync-Timer ein (alle $SYNC_MINUTES min)"
 mkdir -p "$UNIT_DIR"
 cat > "$UNIT_DIR/plasma-wallpicker-sync.service" <<EOF
 [Unit]
-Description=Wallpaper-Ordner mit Proton Drive abgleichen
+Description=Wallpaper-Ordner mit dem Cloud-Speicher abgleichen
 After=network-online.target
 Wants=network-online.target
 
@@ -84,7 +78,7 @@ ExecStart=$BIN --sync
 EOF
 cat > "$UNIT_DIR/plasma-wallpicker-sync.timer" <<EOF
 [Unit]
-Description=Wallpaper regelmäßig von Proton Drive holen
+Description=Wallpaper regelmäßig aus dem Cloud-Speicher holen
 
 [Timer]
 OnBootSec=2min
@@ -97,14 +91,11 @@ EOF
 systemctl --user daemon-reload
 
 remote_name="${remote%%:*}"
-if rclone listremotes 2>/dev/null | grep -qx "${remote_name}:"; then
+if [[ -n "$remote" ]] && rclone listremotes 2>/dev/null | grep -qx "${remote_name}:"; then
     systemctl --user enable --now plasma-wallpicker-sync.timer
-    say "Sync-Timer aktiv."
+    say "Sync-Timer aktiv ($remote)."
 else
-    printf '\n\e[1;33m!!\e[0m rclone-Remote "%s" existiert noch nicht.\n' "$remote_name"
-    echo "   Einrichten mit:   rclone config   (n → Name: $remote_name → Typ: protondrive)"
-    echo "   Danach:           systemctl --user enable --now plasma-wallpicker-sync.timer"
-    echo
+    say "Sync-Timer wird automatisch eingeschaltet, sobald du einen Cloud-Speicher wählst."
 fi
 
 # 5) Tastenkürzel
@@ -123,5 +114,8 @@ Fertig!
   • Funktioniert das Kürzel nicht: einmal ab- und anmelden, oder
     Systemeinstellungen → Tastatur → Kurzbefehle → „Neu hinzufügen“ → Anwendung
     → „Plasma Wallpicker“ wählen und Kürzel setzen.
-  • Einmal sofort synchronisieren:  $BIN --sync
+  • Beim ersten Start fragt dich ein Fenster, woher die Wallpaper kommen sollen:
+    Ordner auf diesem Computer oder Cloud-Speicher (Proton Drive, Google Drive,
+    Nextcloud, SFTP, …). Später änderbar unter ⚙ Einstellungen.
+  • Cloud-Speicher verbinden:  rclone config   (Anleitung: DEPLOY.md)
 EOF

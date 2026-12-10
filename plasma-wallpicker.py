@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Plasma Wallpicker für KDE Plasma.
 
-Zeigt alle Bilder aus einem (mit Proton Drive synchronisierten) Ordner als
-Vorschau-Raster an, gruppiert nach Unterordnern. Ein Klick setzt das Bild
-als Hintergrund.
+Zeigt alle Bilder aus einem lokalen Ordner als Vorschau-Raster an, gruppiert
+nach Unterordnern. Ein Klick setzt das Bild als Hintergrund. Der Ordner kann
+optional per rclone mit einem Cloud-Speicher abgeglichen werden (Proton Drive,
+Google Drive, Nextcloud/WebDAV, SFTP, S3, OneDrive, …).
 
 Aufrufe:
   plasma-wallpicker            GUI öffnen (nochmal aufrufen = schließen)
   plasma-wallpicker --random   zufälliges Wallpaper setzen, ohne GUI
-  plasma-wallpicker --sync     Ordner einmal mit Proton Drive abgleichen (rclone)
+  plasma-wallpicker --sync     Ordner einmal mit dem Cloud-Speicher abgleichen (rclone)
 """
 from __future__ import annotations
 
@@ -49,9 +50,12 @@ def xdg_pictures() -> Path:
 def default_config() -> dict:
     return {
         "wallpaper_dir": str(xdg_pictures() / "Wallpapers"),
-        "rclone_remote": "proton:Wallpapers",
+        "source": "local",             # "local" = nur lokaler Ordner, "rclone" = Cloud über rclone
+        "rclone_remote": "",           # z. B. "proton:Wallpapers", "gdrive:Wallpapers"
+        "sync_mode": "mirror",         # "mirror" = Spiegel, "copy" = nur hinzufügen
         "close_after_apply": False,
         "also_lockscreen": False,
+        "setup_done": False,           # Willkommensfenster schon gezeigt?
     }
 
 
@@ -74,8 +78,16 @@ def save_json(path: Path, data: dict) -> None:
 
 def load_config() -> dict:
     cfg = load_json(CONFIG_FILE, default_config())
-    if not CONFIG_FILE.exists():
-        save_json(CONFIG_FILE, cfg)
+    try:
+        raw = json.loads(CONFIG_FILE.read_text())
+    except Exception:
+        raw = None
+    if isinstance(raw, dict):
+        # Konfigurationen älterer Versionen: Cloud-Modus und Einrichtung als erledigt übernehmen
+        if "source" not in raw and raw.get("rclone_remote"):
+            cfg["source"] = "rclone"
+        if "setup_done" not in raw:
+            cfg["setup_done"] = True
     return cfg
 
 
@@ -166,17 +178,75 @@ def remember_applied(state: dict, path: str) -> None:
 # --------------------------------------------------------------------------- #
 # CLI-Modi
 # --------------------------------------------------------------------------- #
+PROVIDERS = {
+    "protondrive": "Proton Drive", "drive": "Google Drive", "onedrive": "OneDrive",
+    "dropbox": "Dropbox", "webdav": "WebDAV / Nextcloud", "sftp": "SFTP", "s3": "S3",
+    "smb": "SMB / NAS", "ftp": "FTP", "pcloud": "pCloud", "mega": "MEGA", "box": "Box",
+    "seafile": "Seafile", "koofr": "Koofr", "jottacloud": "Jottacloud",
+    "filefabric": "Enterprise File Fabric", "b2": "Backblaze B2", "local": "Lokal",
+}
+
+
+def is_cloud(cfg: dict) -> bool:
+    return cfg.get("source") == "rclone" and bool(cfg.get("rclone_remote", "").strip())
+
+
+def list_remotes() -> dict[str, str]:
+    """Eingerichtete rclone-Remotes: Name -> Typ."""
+    if not shutil.which("rclone"):
+        return {}
+    try:
+        out = subprocess.run(["rclone", "listremotes", "--long"], capture_output=True,
+                             text=True, timeout=10).stdout
+    except Exception:
+        return {}
+    remotes = {}
+    for line in out.splitlines():
+        name, _, typ = line.partition(":")
+        if name.strip():
+            remotes[name.strip()] = typ.strip()
+    return remotes
+
+
+def split_remote(spec: str) -> tuple[str, str]:
+    name, _, path = spec.partition(":")
+    return name.strip(), path.strip().strip("/")
+
+
+def source_label(cfg: dict, remotes: dict[str, str] | None = None) -> str:
+    if not is_cloud(cfg):
+        return "Lokaler Ordner"
+    name, path = split_remote(cfg["rclone_remote"])
+    typ = (remotes if remotes is not None else list_remotes()).get(name, "")
+    label = PROVIDERS.get(typ, name)
+    return f"{label} · {path}" if path else label
+
+
 def rclone_cmd(cfg: dict) -> list[str]:
-    return ["rclone", "sync", cfg["rclone_remote"], cfg["wallpaper_dir"],
+    verb = "copy" if cfg.get("sync_mode") == "copy" else "sync"
+    return ["rclone", verb, cfg["rclone_remote"], cfg["wallpaper_dir"],
             "--create-empty-src-dirs", "--stats-one-line", "-v"]
 
 
 def cli_sync(cfg: dict) -> int:
+    if not is_cloud(cfg):
+        print("Lokaler Modus: kein Cloud-Speicher eingerichtet, nichts zu synchronisieren.")
+        return 0
     if not shutil.which("rclone"):
         print("rclone ist nicht installiert (sudo pacman -S rclone).", file=sys.stderr)
         return 1
     Path(cfg["wallpaper_dir"]).mkdir(parents=True, exist_ok=True)
     return subprocess.run(rclone_cmd(cfg)).returncode
+
+
+def set_sync_timer(enabled: bool) -> None:
+    """Schaltet den systemd-Timer für den automatischen Abgleich ein oder aus."""
+    unit = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "systemd" / "user" / \
+        f"{APP}-sync.timer"
+    if not unit.exists() or not shutil.which("systemctl"):
+        return
+    subprocess.run(["systemctl", "--user", "enable" if enabled else "disable", "--now", unit.name],
+                   capture_output=True, timeout=15)
 
 
 def cli_random(cfg: dict, state: dict) -> int:
@@ -198,16 +268,18 @@ def cli_random(cfg: dict, state: dict) -> int:
 # GUI
 # --------------------------------------------------------------------------- #
 def run_gui(cfg: dict, state: dict) -> int:
-    from PyQt6.QtCore import (QObject, QPointF, QProcess, QRectF, QRunnable, QSize, Qt,
-                              QThreadPool, QUrl, pyqtSignal)
+    from PyQt6.QtCore import (QFileSystemWatcher, QObject, QPointF, QProcess, QRectF,
+                              QRunnable, QSize, Qt, QThreadPool, QTimer, QUrl, pyqtSignal)
     from PyQt6.QtGui import (QBrush, QColor, QDesktopServices, QFont, QFontMetrics, QIcon,
                              QImage, QImageReader, QKeySequence, QLinearGradient, QPainter,
                              QPainterPath, QPalette, QPen, QPixmap, QShortcut)
     from PyQt6.QtNetwork import QLocalServer, QLocalSocket
     from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox,
+                                 QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
                                  QFrame, QHBoxLayout, QLabel, QLineEdit, QListView,
                                  QListWidget, QListWidgetItem, QMainWindow, QMenu,
-                                 QMessageBox, QPushButton, QStyle, QStyledItemDelegate,
+                                 QMessageBox, QPushButton, QStackedWidget, QStyle,
+                                 QStyledItemDelegate,
                                  QVBoxLayout, QWidget)
 
     # ---- Farben ----------------------------------------------------------- #
@@ -305,6 +377,11 @@ def run_gui(cfg: dict, state: dict) -> int:
         QPushButton#ghost {{ background: transparent; border: none; color: {MUTED};
                              text-align: left; padding: 6px 4px; font-weight: 500; }}
         QPushButton#ghost:hover {{ color: {TEXT}; }}
+        QPushButton#card {{
+            background: {SURF2}; border: 1px solid {BORDER}; border-radius: 14px;
+            text-align: left;
+        }}
+        QPushButton#card:hover {{ border-color: {ACCENT}; background: #2a2440; }}
         QScrollBar:vertical {{ background: transparent; width: 10px; margin: 4px 2px; }}
         QScrollBar::handle:vertical {{ background: #343a49; border-radius: 3px; min-height: 40px; }}
         QScrollBar::handle:vertical:hover {{ background: #4a5266; }}
@@ -316,7 +393,8 @@ def run_gui(cfg: dict, state: dict) -> int:
         QMenu::separator {{ height: 1px; background: {BORDER}; margin: 5px 8px; }}
         QToolTip {{ background: {SURF2}; color: {TEXT}; border: 1px solid {BORDER};
                     border-radius: 6px; padding: 6px; }}
-        QMessageBox {{ background: {SURF}; }}
+        QMessageBox, QDialog {{ background: {SURF}; }}
+        QFileDialog QWidget {{ font-size: 10pt; }}
     """)
 
     def rounded(r: QRectF, radius: float) -> QPainterPath:
@@ -546,6 +624,318 @@ def run_gui(cfg: dict, state: dict) -> int:
             p.drawText(QRectF(46, 0, self.width() - 46, self.height()),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.text())
 
+    class Card(QPushButton):
+        """Große Auswahlkarte mit Symbol, Titel und Untertitel."""
+
+        def __init__(self, icon: str, title: str, subtitle: str):
+            super().__init__(objectName="card")
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+            lay = QHBoxLayout(self)
+            lay.setContentsMargins(20, 16, 20, 16)
+            lay.setSpacing(16)
+            ic = QLabel(icon)
+            ic.setStyleSheet("font-size: 22pt; background: transparent;")
+            texts = QVBoxLayout()
+            texts.setSpacing(2)
+            t = QLabel(title)
+            t.setStyleSheet("font-size: 12pt; font-weight: 700; background: transparent;")
+            st = QLabel(subtitle)
+            st.setStyleSheet(f"color: {MUTED}; background: transparent;")
+            texts.addWidget(t)
+            texts.addWidget(st)
+            lay.addWidget(ic)
+            lay.addLayout(texts, 1)
+            arrow = QLabel("›")
+            arrow.setStyleSheet(f"font-size: 20pt; color: {MUTED}; background: transparent;")
+            lay.addWidget(arrow)
+            for w in (ic, t, st, arrow):
+                w.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            self.setMinimumHeight(84)
+
+    # ---- Willkommen (erster Start) --------------------------------------- #
+    class WelcomeDialog(QDialog):
+        """Fragt beim ersten Start, woher die Wallpaper kommen sollen."""
+
+        def __init__(self, parent):
+            super().__init__(parent)
+            self.setWindowTitle("Willkommen")
+            self.setMinimumWidth(600)
+            self.choice = "skip"
+            self.pages = QStackedWidget()
+
+            # Seite 1: Auswahl
+            p1 = QWidget()
+            l1 = QVBoxLayout(p1)
+            l1.setContentsMargins(0, 0, 0, 0)
+            l1.setSpacing(12)
+            l1.addWidget(QLabel("Willkommen beim Wallpicker 👋", objectName="catTitle"))
+            sub = QLabel("Woher sollen deine Wallpaper kommen? Das kannst du später jederzeit "
+                         "unter ⚙ Einstellungen ändern.", objectName="catSub")
+            sub.setWordWrap(True)
+            l1.addWidget(sub)
+            l1.addSpacing(8)
+            b_local = Card("📁", "Von diesem Computer",
+                           "Bilder aus einem Ordner auf diesem PC verwenden")
+            b_local.clicked.connect(lambda: self.pages.setCurrentIndex(1))
+            b_cloud = Card("☁", "Aus einem Cloud-Speicher",
+                           "Proton Drive, Google Drive, Nextcloud, SFTP, OneDrive, …")
+            b_cloud.clicked.connect(lambda: self.finish("cloud"))
+            l1.addWidget(b_local)
+            l1.addWidget(b_cloud)
+            l1.addStretch(1)
+            r1 = QHBoxLayout()
+            r1.addStretch(1)
+            skip = QPushButton("Überspringen", objectName="ghost")
+            skip.clicked.connect(lambda: self.finish("skip"))
+            r1.addWidget(skip)
+            l1.addLayout(r1)
+
+            # Seite 2: lokaler Ordner
+            p2 = QWidget()
+            l2 = QVBoxLayout(p2)
+            l2.setContentsMargins(0, 0, 0, 0)
+            l2.setSpacing(12)
+            l2.addWidget(QLabel("Ordner auf diesem Computer", objectName="catTitle"))
+            info = QLabel("Gib den Pfad zu dem Ordner ein, in dem deine Wallpaper liegen. "
+                          "Unterordner werden im Picker zu Kategorien.", objectName="catSub")
+            info.setWordWrap(True)
+            l2.addWidget(info)
+            l2.addSpacing(8)
+            self.path = QLineEdit()
+            self.path.setPlaceholderText(str(xdg_pictures() / "Wallpapers"))
+            self.path.returnPressed.connect(self.accept_local)
+            browse = QPushButton("Durchsuchen …")
+            browse.clicked.connect(self.browse)
+            row = QHBoxLayout()
+            row.addWidget(self.path, 1)
+            row.addWidget(browse)
+            l2.addLayout(row)
+            self.error = QLabel("", objectName="muted")
+            self.error.setStyleSheet("color: #f87171;")
+            l2.addWidget(self.error)
+            l2.addStretch(1)
+            r2 = QHBoxLayout()
+            back = QPushButton("Zurück", objectName="ghost")
+            back.clicked.connect(lambda: self.pages.setCurrentIndex(0))
+            done = QPushButton("Fertig", objectName="primary")
+            done.clicked.connect(self.accept_local)
+            r2.addWidget(back)
+            r2.addStretch(1)
+            r2.addWidget(done)
+            l2.addLayout(r2)
+
+            self.pages.addWidget(p1)
+            self.pages.addWidget(p2)
+            self.pages.currentChanged.connect(
+                lambda i: self.path.setFocus() if i == 1 else None)
+            lay = QVBoxLayout(self)
+            lay.setContentsMargins(30, 26, 30, 22)
+            lay.addWidget(self.pages)
+            self.resize(640, 400)
+
+        def browse(self):
+            d = QFileDialog.getExistingDirectory(self, "Wallpaper-Ordner wählen",
+                                                 self.path.text() or str(Path.home()))
+            if d:
+                self.path.setText(d)
+                self.error.clear()
+
+        def accept_local(self):
+            text = self.path.text().strip()
+            if not text:
+                self.error.setText("Bitte einen Pfad eingeben oder über „Durchsuchen …“ wählen.")
+                return
+            folder = Path(text).expanduser()
+            if not folder.is_absolute():
+                self.error.setText("Bitte einen vollständigen Pfad angeben, z. B. "
+                                   + str(Path.home() / "Bilder" / "Wallpapers"))
+                return
+            if folder.exists() and not folder.is_dir():
+                self.error.setText("Das ist eine Datei, kein Ordner.")
+                return
+            if not folder.exists():
+                r = QMessageBox.question(self, "Ordner anlegen?",
+                                         f"Den Ordner\n{folder}\ngibt es noch nicht. Jetzt anlegen?")
+                if r != QMessageBox.StandardButton.Yes:
+                    return
+                try:
+                    folder.mkdir(parents=True)
+                except OSError as e:
+                    self.error.setText(f"Konnte den Ordner nicht anlegen: {e.strerror}")
+                    return
+            cfg["source"] = "local"
+            cfg["wallpaper_dir"] = str(folder)
+            self.finish("local")
+
+        def finish(self, choice):
+            self.choice = choice
+            self.accept()
+
+    # ---- Einstellungen ---------------------------------------------------- #
+    class SettingsDialog(QDialog):
+        def __init__(self, parent, preset_source: str | None = None):
+            super().__init__(parent)
+            self.setWindowTitle("Einstellungen")
+            self.setMinimumWidth(640)
+            self.remotes = list_remotes()
+            self.test_proc: QProcess | None = None
+
+            title = QLabel("Einstellungen", objectName="catTitle")
+            sub = QLabel("Woher sollen die Wallpaper kommen?", objectName="catSub")
+
+            self.source = QComboBox()
+            self.source.addItem("Nur lokaler Ordner", "local")
+            self.source.addItem("Cloud-Speicher über rclone", "rclone")
+            self.source.setCurrentIndex(
+                1 if (preset_source or ("rclone" if is_cloud(cfg) else "local")) == "rclone" else 0)
+
+            self.folder = QLineEdit(cfg["wallpaper_dir"])
+            pick = QPushButton("Wählen …")
+            pick.clicked.connect(self.pick_folder)
+            frow = QHBoxLayout()
+            frow.addWidget(self.folder, 1)
+            frow.addWidget(pick)
+
+            name, path = split_remote(cfg.get("rclone_remote", ""))
+            self.remote = QComboBox()
+            self.remote.setEditable(True)
+            for rn, typ in sorted(self.remotes.items()):
+                self.remote.addItem(f"{rn}", rn)
+                self.remote.setItemData(self.remote.count() - 1,
+                                        PROVIDERS.get(typ, typ), Qt.ItemDataRole.ToolTipRole)
+            self.remote.setCurrentText(name or (next(iter(self.remotes), "")))
+            self.remote_type = QLabel("", objectName="muted")
+            self.remote.currentTextChanged.connect(self.update_type)
+            rrow = QHBoxLayout()
+            rrow.addWidget(self.remote, 1)
+            rrow.addWidget(self.remote_type)
+
+            self.rpath = QLineEdit(path or "Wallpapers")
+            self.rpath.setPlaceholderText("Ordner im Cloud-Speicher, z. B. Wallpapers")
+            self.mode = QComboBox()
+            self.mode.addItem("Spiegeln (lokal = Cloud)", "mirror")
+            self.mode.addItem("Nur hinzufügen (lokal nie löschen)", "copy")
+            self.mode.setItemData(0, "Was du in der Cloud löschst, verschwindet auch lokal.",
+                                  Qt.ItemDataRole.ToolTipRole)
+            self.mode.setItemData(1, "Neue Bilder kommen dazu, lokal wird nie etwas gelöscht.",
+                                  Qt.ItemDataRole.ToolTipRole)
+            self.mode.setCurrentIndex(1 if cfg.get("sync_mode") == "copy" else 0)
+
+            self.test_btn = QPushButton("Verbindung testen")
+            self.test_btn.clicked.connect(self.test_remote)
+            self.test_result = QLabel("", objectName="muted")
+            self.test_result.setWordWrap(True)
+            trow = QHBoxLayout()
+            trow.addWidget(self.test_btn)
+            trow.addWidget(self.test_result, 1)
+
+            hint = QLabel(
+                "Neuen Cloud-Speicher verbinden (Proton Drive, Google Drive, Nextcloud, SFTP, …): "
+                "im Terminal <b>rclone config</b> ausführen, danach diesen Dialog neu öffnen. "
+                "Details stehen in DEPLOY.md." if self.remotes else
+                "Noch kein Cloud-Speicher eingerichtet. Im Terminal <b>rclone config</b> ausführen "
+                "(Proton Drive, Google Drive, Nextcloud, SFTP, …), danach diesen Dialog neu öffnen.",
+                objectName="muted")
+            hint.setWordWrap(True)
+
+            self.form = form = QFormLayout()
+            form.setVerticalSpacing(12)
+            form.setHorizontalSpacing(18)
+            form.addRow("Quelle", self.source)
+            form.addRow("Lokaler Ordner", frow)
+            form.addRow("Remote", rrow)
+            form.addRow("Ordner in der Cloud", self.rpath)
+            form.addRow("Abgleich", self.mode)
+            form.addRow("", trow)
+            form.addRow("", hint)
+
+            buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
+                                       QDialogButtonBox.StandardButton.Cancel)
+            buttons.button(QDialogButtonBox.StandardButton.Save).setText("Speichern")
+            buttons.button(QDialogButtonBox.StandardButton.Save).setObjectName("primary")
+            buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Abbrechen")
+            buttons.accepted.connect(self.save)
+            buttons.rejected.connect(self.reject)
+
+            lay = QVBoxLayout(self)
+            lay.setContentsMargins(26, 22, 26, 20)
+            lay.setSpacing(14)
+            lay.addWidget(title)
+            lay.addWidget(sub)
+            lay.addSpacing(6)
+            lay.addLayout(form)
+            lay.addStretch(1)
+            lay.addWidget(buttons)
+
+            self.source.currentIndexChanged.connect(self.update_visibility)
+            self.update_visibility()
+            self.update_type(self.remote.currentText())
+
+        def update_visibility(self, *_):
+            cloud = self.source.currentData() == "rclone"
+            for row in range(2, self.form.rowCount()):
+                self.form.setRowVisible(row, cloud)
+            self.adjustSize()
+
+        def update_type(self, name):
+            typ = self.remotes.get(name.strip(), "")
+            self.remote_type.setText(PROVIDERS.get(typ, typ) if typ else
+                                     ("nicht eingerichtet" if name.strip() else ""))
+
+        def pick_folder(self):
+            d = QFileDialog.getExistingDirectory(self, "Wallpaper-Ordner wählen", self.folder.text())
+            if d:
+                self.folder.setText(d)
+
+        def remote_spec(self) -> str:
+            name = self.remote.currentText().strip().rstrip(":")
+            return f"{name}:{self.rpath.text().strip().strip('/')}" if name else ""
+
+        def test_remote(self):
+            spec = self.remote_spec()
+            if not shutil.which("rclone"):
+                self.test_result.setText("rclone ist nicht installiert (sudo pacman -S rclone).")
+                return
+            if not spec:
+                self.test_result.setText("Bitte zuerst ein Remote angeben.")
+                return
+            self.test_btn.setEnabled(False)
+            self.test_result.setText("Teste …")
+            self.test_proc = QProcess(self)
+            self.test_proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+            self.test_proc.finished.connect(self.on_test_done)
+            self.test_proc.start("rclone", ["lsf", spec, "--recursive", "--files-only",
+                                            "--contimeout", "15s"])
+
+        def on_test_done(self, code, _status):
+            out = bytes(self.test_proc.readAllStandardOutput()).decode(errors="replace")
+            self.test_proc = None
+            self.test_btn.setEnabled(True)
+            if code == 0:
+                n = sum(1 for l in out.splitlines() if Path(l).suffix.lower() in EXTS)
+                self.test_result.setText(f"✓  Verbunden – {n} Bilder gefunden")
+            else:
+                last = (out.strip().splitlines() or ["unbekannter Fehler"])[-1]
+                self.test_result.setText("✗  " + last[:200])
+
+        def save(self):
+            folder = self.folder.text().strip()
+            if not folder:
+                QMessageBox.warning(self, "Ordner fehlt", "Bitte einen lokalen Ordner angeben.")
+                return
+            src = self.source.currentData()
+            if src == "rclone" and not self.remote_spec():
+                QMessageBox.warning(self, "Remote fehlt", "Bitte ein rclone-Remote angeben.")
+                return
+            cfg["wallpaper_dir"] = str(Path(folder).expanduser())
+            cfg["source"] = src
+            if src == "rclone":
+                cfg["rclone_remote"] = self.remote_spec()
+                cfg["sync_mode"] = self.mode.currentData()
+            save_json(CONFIG_FILE, cfg)
+            set_sync_timer(is_cloud(cfg) and split_remote(cfg["rclone_remote"])[0] in self.remotes)
+            self.accept()
+
     # ---- Hauptfenster ----------------------------------------------------- #
     class Picker(QMainWindow):
         def __init__(self):
@@ -571,10 +961,10 @@ def run_gui(cfg: dict, state: dict) -> int:
             sl.setSpacing(0)
             t = QLabel("Wallpicker", objectName="appTitle")
             t.setContentsMargins(22, 0, 0, 0)
-            remote = QLabel("☁  " + cfg["rclone_remote"], objectName="appSub")
-            remote.setContentsMargins(22, 2, 0, 10)
+            self.src_label = QLabel("", objectName="appSub")
+            self.src_label.setContentsMargins(22, 2, 0, 10)
             sl.addWidget(t)
-            sl.addWidget(remote)
+            sl.addWidget(self.src_label)
 
             self.cats = QListWidget()
             self.cats.setItemDelegate(SideDelegate(self.cats))
@@ -601,16 +991,30 @@ def run_gui(cfg: dict, state: dict) -> int:
             bottom.addWidget(self.chk_lock)
             bottom.addWidget(self.chk_close)
             bottom.addSpacing(6)
-            self.btn_sync = QPushButton("⟳  Mit Proton Drive syncen")
-            self.btn_sync.setToolTip("rclone sync " + cfg["rclone_remote"] + " → " + cfg["wallpaper_dir"])
+            self.btn_sync = QPushButton("⟳  Jetzt synchronisieren")
             self.btn_sync.clicked.connect(self.start_sync)
             bottom.addWidget(self.btn_sync)
-            btn_open = QPushButton("📂  Ordner öffnen", objectName="ghost")
-            btn_open.setToolTip(cfg["wallpaper_dir"])
-            btn_open.clicked.connect(lambda: QDesktopServices.openUrl(
+            links = QHBoxLayout()
+            links.setSpacing(4)
+            self.btn_open = QPushButton("📂  Ordner öffnen", objectName="ghost")
+            self.btn_open.clicked.connect(lambda: QDesktopServices.openUrl(
                 QUrl.fromLocalFile(cfg["wallpaper_dir"])))
-            bottom.addWidget(btn_open)
+            btn_settings = QPushButton("⚙  Einstellungen", objectName="ghost")
+            btn_settings.setToolTip("Quelle, Ordner und Cloud-Speicher (Strg+,)")
+            btn_settings.clicked.connect(lambda: self.open_settings())
+            links.addWidget(self.btn_open)
+            links.addStretch(1)
+            links.addWidget(btn_settings)
+            bottom.addLayout(links)
             sl.addLayout(bottom)
+
+            # Ordner beobachten: neue/gelöschte Bilder erscheinen automatisch
+            self.watcher = QFileSystemWatcher(self)
+            self.watch_timer = QTimer(self)
+            self.watch_timer.setSingleShot(True)
+            self.watch_timer.setInterval(800)
+            self.watch_timer.timeout.connect(self.rescan)
+            self.watcher.directoryChanged.connect(lambda _: self.watch_timer.start())
 
             # ---------- Kopfbereich ----------
             self.cat_title = QLabel("Alle", objectName="catTitle")
@@ -690,12 +1094,53 @@ def run_gui(cfg: dict, state: dict) -> int:
             QShortcut(QKeySequence("Esc"), self, self.close)
             QShortcut(QKeySequence("Ctrl+F"), self, self.search.setFocus)
             QShortcut(QKeySequence("F5"), self, self.rescan)
+            QShortcut(QKeySequence("Ctrl+,"), self, lambda: self.open_settings())
             QShortcut(QKeySequence("Ctrl+D"), self, self.toggle_fav_current)
             QShortcut(QKeySequence("Ctrl+R"), self, self.apply_random)
 
+            self.update_source_ui()
             self.rescan()
 
         # -- Hilfen --
+        def update_source_ui(self):
+            cloud = is_cloud(cfg)
+            self.src_label.setText(("☁  " if cloud else "📁  ") + source_label(cfg))
+            self.btn_sync.setVisible(cloud)
+            if cloud:
+                verb = "copy" if cfg.get("sync_mode") == "copy" else "sync"
+                self.btn_sync.setToolTip(f"rclone {verb} {cfg['rclone_remote']} → {cfg['wallpaper_dir']}")
+            self.btn_open.setToolTip(cfg["wallpaper_dir"])
+
+        def first_run(self):
+            dlg = WelcomeDialog(self)
+            dlg.exec()
+            cfg["setup_done"] = True
+            save_json(CONFIG_FILE, cfg)
+            if dlg.choice == "cloud":
+                self.open_settings("rclone")
+            else:
+                set_sync_timer(False)
+                self.pixmaps.clear()
+                self.update_source_ui()
+                self.rescan()
+
+        def open_settings(self, preset_source: str | None = None):
+            old_dir = cfg["wallpaper_dir"]
+            if SettingsDialog(self, preset_source or None).exec():
+                self.update_source_ui()
+                if cfg["wallpaper_dir"] != old_dir:
+                    self.pixmaps.clear()
+                self.rescan()
+                self.msg("✓  Einstellungen gespeichert")
+
+        def watch(self, root: Path):
+            old = self.watcher.directories()
+            if old:
+                self.watcher.removePaths(old)
+            if root.is_dir():
+                dirs = [str(root)] + [str(Path(dp) / d) for dp, dns, _ in os.walk(root, followlinks=True)
+                                      for d in dns if not d.startswith(".")]
+                self.watcher.addPaths(dirs[:2000])
         def set_cfg(self, key, value):
             cfg[key] = value
             save_json(CONFIG_FILE, cfg)
@@ -726,9 +1171,11 @@ def run_gui(cfg: dict, state: dict) -> int:
             self.entries = scan(root)
             known = self.known()
             self.pixmaps = {p: i for p, i in self.pixmaps.items() if p in known}
+            self.watch(root)
             self.build_categories()
             if not root.is_dir():
-                self.msg(f"Ordner fehlt: {root}  –  „Mit Proton Drive syncen“ klicken")
+                self.msg(f"Ordner fehlt: {root}  –  " + ("„Jetzt synchronisieren“ klicken"
+                         if is_cloud(cfg) else "in den Einstellungen einen Ordner wählen"))
             elif not self.entries:
                 self.msg(f"Keine Bilder in {root}")
             else:
@@ -940,7 +1387,7 @@ def run_gui(cfg: dict, state: dict) -> int:
             m.exec(self.grid.viewport().mapToGlobal(pos))
 
         def start_sync(self):
-            if self.sync_proc is not None:
+            if self.sync_proc is not None or not is_cloud(cfg):
                 return
             if not shutil.which("rclone"):
                 QMessageBox.warning(self, "rclone fehlt",
@@ -954,7 +1401,7 @@ def run_gui(cfg: dict, state: dict) -> int:
             self.sync_proc.finished.connect(self.on_sync_done)
             self.btn_sync.setEnabled(False)
             self.btn_sync.setText("⟳  Sync läuft …")
-            self.msg("Synchronisiere mit " + cfg["rclone_remote"] + " …")
+            self.msg("Synchronisiere mit " + source_label(cfg) + " …")
             self.sync_proc.start(cmd[0], cmd[1:])
 
         def on_sync_output(self):
@@ -965,7 +1412,7 @@ def run_gui(cfg: dict, state: dict) -> int:
         def on_sync_done(self, code, _status):
             self.sync_proc = None
             self.btn_sync.setEnabled(True)
-            self.btn_sync.setText("⟳  Mit Proton Drive syncen")
+            self.btn_sync.setText("⟳  Jetzt synchronisieren")
             self.rescan()
             if code != 0:
                 QMessageBox.warning(self, "Sync fehlgeschlagen",
@@ -990,6 +1437,8 @@ def run_gui(cfg: dict, state: dict) -> int:
 
     server.newConnection.connect(on_connection)
     win.show()
+    if not cfg.get("setup_done"):
+        QTimer.singleShot(250, win.first_run)
     rc = app.exec()
     win.pool.clear()
     win.pool.waitForDone(3000)
@@ -1000,7 +1449,7 @@ def run_gui(cfg: dict, state: dict) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(prog=APP, description="Plasma Wallpicker für KDE Plasma")
     ap.add_argument("--random", action="store_true", help="zufälliges Wallpaper setzen (ohne GUI)")
-    ap.add_argument("--sync", action="store_true", help="Ordner mit Proton Drive abgleichen (rclone)")
+    ap.add_argument("--sync", action="store_true", help="Ordner mit dem Cloud-Speicher abgleichen (rclone)")
     args = ap.parse_args()
     cfg, state = load_config(), load_state()
     if args.sync:

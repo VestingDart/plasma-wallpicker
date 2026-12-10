@@ -2,36 +2,45 @@
 
 ![Plasma Wallpicker im Dark Mode](docs/screenshot.png)
 
-_Wallpaper-Auswahl für KDE Plasma, synchronisiert mit Proton Drive._
+_Wallpaper-Auswahl für KDE Plasma: aus einem lokalen Ordner oder synchronisiert mit deinem Cloud-Speicher._
 
 Per Tastenkürzel öffnet sich ein Fenster mit all deinen Wallpapern als Vorschau,
-sortiert nach Ordnern. Ein Klick, und das Bild ist dein Hintergrund. Die Bilder
-liegen in **Proton Drive**: Du lädst sie von überall hoch (Handy, Browser), und
-der PC holt sie automatisch.
+sortiert nach Ordnern. Ein Klick, und das Bild ist dein Hintergrund.
+
+Woher die Bilder kommen, entscheidest du beim ersten Start:
+
+- **Von diesem Computer**: ein beliebiger Ordner auf deinem PC (auch ein eingebundenes NAS
+  oder ein Syncthing-Ordner). Neue Bilder einfach hineinkopieren, sie erscheinen sofort.
+- **Aus einem Cloud-Speicher**: über [rclone](https://rclone.org) mit **Proton Drive,
+  Google Drive, Nextcloud/WebDAV, OneDrive, Dropbox, SFTP, S3/MinIO, SMB** und
+  [vielen weiteren](https://rclone.org/overview/). Bilder von überall hochladen,
+  der PC holt sie automatisch.
 
 ```
-Proton Drive: /Wallpapers/        ──rclone (alle 15 min)──►   ~/Bilder/Wallpapers/
-   ├─ Natur/Berge/…                                                    │
-   ├─ Anime/…                                                          ▼
-   └─ Minimal/…                                          Meta+Alt+W → Picker → Klick
+Cloud: /Wallpapers/         ──rclone (alle 15 min)──►   ~/Bilder/Wallpapers/
+   ├─ Natur/Berge/…                                               │   ◄── oder direkt lokal
+   ├─ Anime/…                                                     ▼
+   └─ Minimal/…                                   Meta+Alt+W → Picker → Klick
 ```
 
 ## Funktionen
 
+- **Willkommensfenster** beim ersten Start: lokaler Ordner, Cloud-Speicher oder überspringen
+- **⚙ Einstellungen** im Picker: Quelle wechseln, Ordner wählen, Cloud-Verbindung testen
 - Dunkles, modernes Design: abgerundete Vorschaukarten, Markierung fürs aktive Wallpaper, Favoriten-Stern
-- Raster passt sich der Fenstergröße an, Vorschaubilder werden in `~/.cache/plasma-wallpicker` zwischengespeichert
 - Seitenleiste: **Alle**, **★ Favoriten**, **Zuletzt benutzt** und jeder Unterordner
-  (auch verschachtelt). Ordner in Proton Drive = Kategorien.
-- Suche, Sortierung (Name / Neueste / Zufällig), Knopf „Zufällig setzen“
-- Rechtsklick: Hintergrund + Sperrbildschirm, Favorit, Im Dateimanager zeigen
+  (auch verschachtelt). Unterordner = Kategorien.
+- Neue oder gelöschte Bilder im Ordner erscheinen **automatisch**, ohne Neuladen
+- Suche, Sortierung (Name / Neueste / Zufällig), Knopf „Zufällig“
+- Rechtsklick: Hintergrund + Sperrbildschirm, Favorit, im Dateimanager zeigen
 - Kürzel nochmal drücken schließt das Fenster wieder
 - Setzt das Bild auf **allen Bildschirmen**
 
-Tasten im Fenster: `Strg+F` Suchen · `Strg+D` Favorit · `Strg+R` Zufällig · `F5` Neu laden · `Esc` Schließen
+Tasten im Fenster: `Strg+F` Suchen · `Strg+D` Favorit · `Strg+R` Zufällig · `Strg+,` Einstellungen · `F5` Neu laden · `Esc` Schließen
 
 ## Installation (CachyOS / Arch)
 
-**Ausführliche Schritt-für-Schritt-Anleitung inkl. Proton-Drive-Verbindung: [DEPLOY.md](DEPLOY.md)**
+**Ausführliche Schritt-für-Schritt-Anleitung inkl. Einrichtung der Cloud-Speicher: [DEPLOY.md](DEPLOY.md)**
 
 ```bash
 git clone https://github.com/VestingDart/plasma-wallpicker.git
@@ -40,54 +49,32 @@ cd plasma-wallpicker
 ```
 
 Das Skript installiert bei Bedarf `python-pyqt6` und `rclone`, legt einen Startmenü-Eintrag
-an, setzt das Kürzel **Meta+Alt+W** und richtet einen Timer ein, der alle 15 Minuten
-synchronisiert. Anderes Kürzel: `SHORTCUT="Meta+Shift+W" ./install.sh`
+an, setzt das Kürzel **Meta+Alt+W** und richtet einen Sync-Timer ein, der nur läuft, wenn
+du einen Cloud-Speicher nutzt. Anderes Kürzel: `SHORTCUT="Meta+Shift+W" ./install.sh`
 
-### Proton Drive mit rclone verbinden (einmalig)
-
-```bash
-rclone config
-```
-
-`n` (neues Remote) → Name `proton` → Typ `protondrive` → Proton-Benutzername und Passwort,
-ggf. 2FA-Code. Danach prüfen:
-
-```bash
-rclone lsd proton:
-```
-
-Lege in Proton Drive einen Ordner `Wallpapers` an (Unterordner nach Lust und Laune),
-dann:
-
-```bash
-systemctl --user enable --now plasma-wallpicker-sync.timer
-```
-
-```bash
-plasma-wallpicker --sync
-```
-
-> Der Sync läuft **nur von Proton Drive zum PC** (Spiegel). Was du in Proton Drive löschst,
-> verschwindet auch lokal. Bilder, die du nur lokal in den Ordner legst, werden beim
-> nächsten Sync gelöscht. Neue Bilder also immer in Proton Drive hochladen.
+Danach **Meta+Alt+W** drücken. Beim ersten Start fragt dich der Picker, woher die
+Wallpaper kommen sollen.
 
 ## Weitere Aufrufe
 
 ```bash
 plasma-wallpicker --random   # zufälliges Wallpaper ohne Fenster (z. B. für ein zweites Kürzel)
-plasma-wallpicker --sync     # sofort synchronisieren
+plasma-wallpicker --sync     # sofort mit dem Cloud-Speicher abgleichen
 ```
 
 ## Einstellungen
 
+Am einfachsten über **⚙ Einstellungen** im Picker. Gespeichert wird alles in
 `~/.config/plasma-wallpicker/config.json`:
 
-| Schlüssel           | Bedeutung                                   |
-|---------------------|---------------------------------------------|
-| `wallpaper_dir`     | lokaler Ordner mit den Bildern              |
-| `rclone_remote`     | Quelle in Proton Drive, z. B. `proton:Wallpapers` |
-| `close_after_apply` | Fenster nach Auswahl schließen              |
-| `also_lockscreen`   | Sperrbildschirm immer mit ändern            |
+| Schlüssel           | Bedeutung |
+|---------------------|-----------|
+| `source`            | `local` = nur lokaler Ordner, `rclone` = Cloud-Speicher |
+| `wallpaper_dir`     | lokaler Ordner mit den Bildern |
+| `rclone_remote`     | Remote und Ordner, z. B. `proton:Wallpapers`, `gdrive:Wallpapers`, `nextcloud:Bilder/Wallpapers` |
+| `sync_mode`         | `mirror` = Spiegel (lokal = Cloud), `copy` = nur hinzufügen, lokal nie löschen |
+| `close_after_apply` | Fenster nach Auswahl schließen |
+| `also_lockscreen`   | Sperrbildschirm immer mit ändern |
 
 ## Deinstallieren
 

@@ -15,10 +15,12 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QFrame,
 
 from ..config import CONFIG_FILE, STATE_FILE, save_json
 from ..i18n import _
-from ..library import Entry, scan
+from ..library import Entry, scan_all, watch_dirs
 from ..sync import describe_rclone_error, is_cloud, rclone_cmd, set_sync_timer, source_label
 from ..wallpaper import apply_wallpaper, remember_applied
+from ..wallpaper_engine import is_live
 from .instance import restart_app
+from .quality import image_size, low_resolution_note
 from .roles import (ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
                     ROLE_HEADER, ROLE_NAME, ROLE_PATH, ROLE_PIX)
 from .settings import SettingsDialog
@@ -29,9 +31,9 @@ from .widgets import CardDelegate, Grid, SideDelegate, Toggle
 
 
 class Picker(QMainWindow):
-    def __init__(self, cfg: dict, state: dict):
+    def __init__(self, cfg: dict, state: dict, views=None):
         super().__init__()
-        self.cfg, self.state = cfg, state
+        self.cfg, self.state, self.views = cfg, state, views
         self.setWindowTitle("Plasma Wallpicker")
         self.setWindowIcon(QIcon.fromTheme("preferences-desktop-wallpaper"))
         self.resize(1400, 860)
@@ -138,6 +140,11 @@ class Picker(QMainWindow):
         head.addWidget(self.search)
         head.addWidget(self.sort)
         head.addWidget(btn_reload)
+        if views is not None:
+            btn_carousel = QPushButton("◧  " + _("Carousel"))
+            btn_carousel.setToolTip(_("Switch to the carousel view"))
+            btn_carousel.clicked.connect(lambda: self.views.show("carousel", remember=True))
+            head.addWidget(btn_carousel)
         head.addWidget(btn_random)
 
         # ---------- grid ----------
@@ -218,7 +225,12 @@ class Picker(QMainWindow):
 
     def open_settings(self, preset_source: str | None = None):
         old_dir, old_lang = self.cfg["wallpaper_dir"], self.cfg.get("language", "en")
+        old_view = self.cfg.get("view", "grid")
         if SettingsDialog(self, self.cfg, preset_source or None).exec():
+            if self.views is not None and self.cfg.get("view", "grid") != old_view \
+                    and self.cfg.get("language", "en") == old_lang:
+                self.views.show(self.cfg["view"])
+                return
             if self.cfg.get("language", "en") != old_lang:
                 restart_app()
                 return
@@ -228,14 +240,13 @@ class Picker(QMainWindow):
             self.rescan()
             self.msg(_("✓  Settings saved"))
 
-    def watch(self, root: Path):
+    def watch(self):
         old = self.watcher.directories()
         if old:
             self.watcher.removePaths(old)
-        if root.is_dir():
-            dirs = [str(root)] + [str(Path(dp) / d) for dp, dns, _files in os.walk(root, followlinks=True)
-                                  for d in dns if not d.startswith(".")]
-            self.watcher.addPaths(dirs[:2000])
+        dirs = watch_dirs(self.cfg)
+        if dirs:
+            self.watcher.addPaths(dirs)
     def set_cfg(self, key, value):
         self.cfg[key] = value
         save_json(CONFIG_FILE, self.cfg)
@@ -263,10 +274,10 @@ class Picker(QMainWindow):
     # -- data --
     def rescan(self):
         root = Path(self.cfg["wallpaper_dir"])
-        self.entries = scan(root)
+        self.entries = scan_all(self.cfg)
         known = self.known()
         self.pixmaps = {p: i for p, i in self.pixmaps.items() if p in known}
-        self.watch(root)
+        self.watch()
         self.build_categories()
         if not root.is_dir():
             self.msg(_("Folder missing: {path}").format(path=root) + "  –  " +
@@ -388,7 +399,9 @@ class Picker(QMainWindow):
             item.setData(ROLE_FOLDER, e.folder if show_folder else "")
             pm = self.pixmaps.get(e.path)
             item.setData(ROLE_PIX, pm if isinstance(pm, QPixmap) else (False if pm is False else None))
-            item.setToolTip(f"{e.name}\n{e.folder or _('Top level')}")
+            size = image_size(e.path)
+            item.setToolTip(f"{e.name}\n{e.folder or _('Top level')}" +
+                            (f"\n{size.width()}×{size.height()}" if size.isValid() else ""))
             self.style_item(item, e)
             self.grid.addItem(item)
             self.items[e.path] = item
@@ -434,8 +447,10 @@ class Picker(QMainWindow):
             if p in self.items and (e := self.entry(p)):
                 self.style_item(self.items[p], e)
         self.update_counts()
-        self.msg(_("✓  Set: {name}").format(name=Path(path).name) +
-                 ("  " + _("(+ lock screen)") if lockscreen else ""))
+        self.msg(_("✓  Set: {name}").format(
+            name=e.name if is_live(path) and (e := self.entry(path)) else Path(path).name) +
+                 ("  " + _("(+ lock screen)") if lockscreen and not is_live(path) else "") +
+                 (("     " + note) if (note := low_resolution_note(path)) else ""))
         if self.chk_close.isChecked():
             self.close()
 

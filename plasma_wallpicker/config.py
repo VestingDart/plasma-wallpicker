@@ -34,6 +34,8 @@ def default_config() -> dict:
         "also_lockscreen": False,
         "setup_done": False,           # welcome dialog already shown?
         "language": "en",              # "en" or "de"
+        "view": "grid",                # "grid" or "carousel"
+        "wallpaper_engine": True,      # also show Wallpaper Engine wallpapers from Steam
     }
 
 

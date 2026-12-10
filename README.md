@@ -2,7 +2,9 @@
 
 **English** · [Deutsch](README.de.md)
 
-![Plasma Wallpicker in dark mode](docs/screenshot.png)
+![Plasma Wallpicker carousel view](docs/carousel.png)
+
+![Plasma Wallpicker grid view](docs/screenshot.png)
 
 _A wallpaper picker for KDE Plasma: use a local folder or keep it in sync with your cloud storage._
 
@@ -27,6 +29,10 @@ Cloud: /Wallpapers/         ──rclone (every 15 min)──►   ~/Pictures/Wa
 
 ## Features
 
+- **Two views:** the **grid** (below) and a fullscreen **carousel** with slanted cards,
+  the selected wallpaper large in the middle and blurred as the background
+- **Wallpaper Engine** live wallpapers from Steam, plus a button to get more from the Workshop
+- Warns when an image is **smaller than your screen** (it would look blurry)
 - **Welcome dialog** on first start: local folder, cloud storage, or skip
 - **⚙ Settings** inside the picker: language, source, folder, test the cloud connection
 - **English and German** UI (English by default)
@@ -39,7 +45,9 @@ Cloud: /Wallpapers/         ──rclone (every 15 min)──►   ~/Pictures/Wa
 - Press the shortcut again to close the window
 - Sets the image on **all screens**
 
-Keys inside the window: `Ctrl+F` search · `Ctrl+D` favorite · `Ctrl+R` random · `Ctrl+,` settings · `F5` rescan · `Esc` close
+Carousel: `←` `→` or the mouse wheel browse · `Enter` or click sets · `F` favorite · `R` random · `L` lock screen too · `/` search · `G` grid · `Esc` close
+
+Grid: `Ctrl+F` search · `Ctrl+D` favorite · `Ctrl+R` random · `Ctrl+,` settings · `F5` rescan · `Esc` close
 
 ## First start
 
@@ -53,6 +61,43 @@ Keys inside the window: `Ctrl+F` search · `Ctrl+D` favorite · `Ctrl+R` random 
 <td>Change everything later in the settings, including a connection test for the cloud.</td>
 </tr>
 </table>
+
+## Wallpaper Engine (live wallpapers)
+
+If you own [Wallpaper Engine](https://store.steampowered.com/app/431960/Wallpaper_Engine/)
+in Steam, the picker also shows its wallpapers: the **● Live** tab in the carousel, or the
+“Wallpaper Engine” folder in the grid. Click one and it plays as your desktop background.
+
+**What you need**
+
+1. **Wallpaper Engine installed in Steam** (Steam for Linux is enough, it does not have to
+   run). The KDE plugin needs its assets.
+2. **The KDE plugin** [wallpaper-engine-kde-plugin](https://github.com/catsout/wallpaper-engine-kde-plugin),
+   which plays the wallpapers on the desktop. On CachyOS / Arch it is in the AUR. Look for
+   the exact package name first, then install it and log out and back in:
+
+   ```bash
+   paru -Ss wallpaper-engine
+   ```
+
+   (The plugin's author is moving it to a new project, “waywallen”. Check its page if the
+   AUR package is outdated.)
+
+⚙ **Settings → Wallpaper Engine** shows how many live wallpapers were found and whether the
+plugin is missing. You can also hide them there.
+
+**Getting more:** click **⬇ Workshop** in the carousel. The Wallpaper Engine Workshop opens in
+Steam. **Subscribe** to a wallpaper there. Steam downloads it, and it appears in the picker by
+itself a moment later. Downloads go through your own Steam account; the picker does not
+download from anywhere else.
+
+Notes:
+- The plugin plays **video**, **scene** and **web** wallpapers. “Application” wallpapers
+  (Windows programs) are left out.
+- The **lock screen** can only show images, so it keeps its picture when you choose a live
+  wallpaper.
+- Steam libraries on other drives are found automatically (from `libraryfolders.vdf`),
+  Flatpak Steam too.
 
 ## Installation (CachyOS / Arch)
 
@@ -75,6 +120,7 @@ Then press **Meta+Alt+W**. On first start the picker asks where your wallpapers 
 ```bash
 plasma-wallpicker --random   # set a random wallpaper without the window (e.g. for a second shortcut)
 plasma-wallpicker --sync     # sync with the cloud storage right now
+plasma-wallpicker --view carousel   # open a specific view (grid or carousel)
 ```
 
 ## Configuration
@@ -91,6 +137,8 @@ The easiest way is **⚙ Settings** inside the picker. Everything is stored in
 | `sync_mode`         | `mirror` = local = cloud, `copy` = only add new images, never delete locally |
 | `close_after_apply` | close the window after choosing |
 | `also_lockscreen`   | always change the lock screen too |
+| `view`              | `grid` or `carousel` (switch with the button in the window) |
+| `wallpaper_engine`  | `true` = also show Wallpaper Engine wallpapers from Steam |
 
 ## Project structure
 
@@ -102,12 +150,15 @@ plasma_wallpicker/
 ├── library.py               finding images in the folder
 ├── wallpaper.py             setting the wallpaper through Plasma
 ├── sync.py                  rclone sync and the systemd timer
+├── wallpaper_engine.py      Wallpaper Engine (Steam) support
 ├── i18n/                    translations (English source, de.py = German)
 └── gui/                     PyQt6 interface
     ├── app.py               starts Qt, wires everything together
     ├── instance.py          single instance and restart
     ├── theme.py             dark theme: colors, palette, stylesheet
     ├── main_window.py       sidebar, grid, sync, actions
+    ├── carousel.py          fullscreen carousel view
+    ├── quality.py           warning for low-resolution images
     ├── welcome.py           first start dialog
     ├── settings.py          settings dialog
     ├── widgets.py           custom painted cards, sidebar, toggle

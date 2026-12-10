@@ -21,7 +21,7 @@ Tastenkürzel, das deine Wallpaper anzeigt.
      [Nextcloud / WebDAV](#nextcloud--webdav-selbst-gehostet) ·
      [SFTP / eigener Server / NAS](#sftp--eigener-server--nas-selbst-gehostet) ·
      [Andere Anbieter](#andere-anbieter)
-5. [Benutzen](#schritt-3-benutzen)
+5. [Benutzen](#schritt-3-benutzen) · [Karussell](#karussell-ansicht) · [Wallpaper Engine](#wallpaper-engine-live-wallpaper)
 6. [Aktualisieren](#aktualisieren) · [Fehlerbehebung](#fehlerbehebung) · [Deinstallieren](#deinstallieren)
 
 ---
@@ -266,6 +266,52 @@ Systemeinstellungen → Tastatur → Kurzbefehle:
 
 ---
 
+## Karussell-Ansicht
+
+Oben im Picker auf **◧ Karussell** klicken (oder in ⚙ Einstellungen → Ansicht wählen). Ab
+dann öffnet das Tastenkürzel ein Karussell im Vollbild. **▦ Raster** unten schaltet zurück.
+
+| Taste | Aktion |
+|---|---|
+| `←` `→` / Mausrad | Blättern |
+| `Enter` / Klick auf die mittlere Karte | Als Hintergrund setzen |
+| Klick auf eine seitliche Karte | Dorthin springen |
+| `F` | Favorit |
+| `R` | Zufälliges Wallpaper |
+| `L` | Auch den Sperrbildschirm setzen |
+| `/` | Suchen |
+| `G` | Rasteransicht |
+| `Esc` | Schließen |
+
+Die obere Leiste zeigt Name, Ordner, **Auflösung** und Dateigröße. Wird die Auflösung
+**gelb**, ist das Bild kleiner als dein Bildschirm und wirkt unscharf.
+
+---
+
+## Wallpaper Engine (Live-Wallpaper)
+
+1. **Wallpaper Engine** in Steam besitzen und installieren (Steam für Linux).
+2. Das KDE-Plugin **wallpaper-engine-kde-plugin** aus dem AUR installieren. Erst den genauen
+   Paketnamen suchen:
+
+   ```bash
+   paru -Ss wallpaper-engine
+   ```
+
+   Das passende Paket installieren, dann **ab- und wieder anmelden**.
+3. Picker öffnen: Deine abonnierten Wallpaper erscheinen im Tab **● Live** (Karussell) bzw.
+   im Ordner **Wallpaper Engine** (Raster). ⚙ Einstellungen → Wallpaper Engine zeigt, was
+   gefunden wurde.
+
+**Neue holen:** **⬇ Workshop** im Karussell öffnet den Workshop in Steam (im Browser, falls
+Steam nicht installiert ist). Ein Wallpaper **abonnieren**; Steam lädt es herunter und der
+Picker zeigt es kurz danach an.
+
+Unterstützt: Video-, Szenen- und Web-Wallpaper. Der Sperrbildschirm behält bei Live-Wallpapern
+sein Bild.
+
+---
+
 ## Aktualisieren
 
 ```bash
@@ -290,6 +336,9 @@ Einstellungen, Favoriten und rclone-Verbindungen bleiben erhalten.
 | Picker zeigt „Ordner fehlt“ | Cloud: „Jetzt synchronisieren“. Lokal: in den Einstellungen den richtigen Ordner wählen |
 | Timer läuft, aber nichts kommt an | Log ansehen: `journalctl --user -u plasma-wallpicker-sync.service -n 50` |
 | Vorschaubilder veraltet | `rm -rf ~/.cache/plasma-wallpicker` und Picker neu öffnen |
+| Wallpaper wirkt unscharf, im Picker aber scharf | Das Bild ist kleiner als dein Bildschirm; die kleinen Vorschaubilder verstecken das. Mit `file BILD.jpg` prüfen oder im Karussell auf die Auflösung schauen (gelb = zu klein). Eine größere Version des Bildes nehmen |
+| Live-Wallpaper: „Plugin ist nicht installiert“ | wallpaper-engine-kde-plugin (AUR) installieren, dann ab- und wieder anmelden |
+| Live-Wallpaper bleibt schwarz | Wallpaper Engine selbst muss in Steam installiert sein (das Plugin braucht dessen Dateien) |
 
 Was ein Abgleich tun würde, ohne etwas zu ändern (Namen und Pfad anpassen):
 

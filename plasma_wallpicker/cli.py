@@ -4,17 +4,16 @@ from __future__ import annotations
 import argparse
 import random
 import sys
-from pathlib import Path
 
 from .config import APP, load_config, load_state
 from .i18n import _, set_language
-from .library import scan
+from .library import scan_all
 from .sync import cli_sync
 from .wallpaper import apply_wallpaper, remember_applied
 
 
 def cli_random(cfg: dict, state: dict) -> int:
-    entries = [e for e in scan(Path(cfg["wallpaper_dir"])) if e.path != state.get("current")]
+    entries = [e for e in scan_all(cfg) if e.path != state.get("current")]
     if not entries:
         print(_("No wallpapers found in {path}").format(path=cfg["wallpaper_dir"]), file=sys.stderr)
         return 1
@@ -34,10 +33,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog=APP, description=_("Wallpaper picker for KDE Plasma"))
     ap.add_argument("--random", action="store_true", help=_("set a random wallpaper (no GUI)"))
     ap.add_argument("--sync", action="store_true", help=_("sync the folder with the cloud storage (rclone)"))
+    ap.add_argument("--view", choices=("grid", "carousel"),
+                    help=_("open a specific view: grid or carousel"))
     args = ap.parse_args(argv)
     if args.sync:
         return cli_sync(cfg)
     if args.random:
         return cli_random(cfg, state)
     from .gui.app import run_gui  # Qt is only imported when the GUI is needed
-    return run_gui(cfg, state)
+    return run_gui(cfg, state, args.view)

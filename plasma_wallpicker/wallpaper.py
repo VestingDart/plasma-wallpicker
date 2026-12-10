@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .config import STATE_FILE, save_json
 from .i18n import _
+from .wallpaper_engine import apply_live, is_live
 
 
 def file_url(path: str) -> str:
@@ -15,7 +16,13 @@ def file_url(path: str) -> str:
 
 
 def apply_wallpaper(path: str, lockscreen: bool = False) -> str | None:
-    """Sets the wallpaper on all screens. Returns an error message or None."""
+    """Sets the wallpaper on all screens. Returns an error message or None.
+
+    ``path`` can also be a Wallpaper Engine project folder (live wallpaper);
+    the lock screen only takes images, so it is left alone then.
+    """
+    if is_live(path):
+        return apply_live(path)
     error = None
     exe = shutil.which("plasma-apply-wallpaperimage")
     if exe:

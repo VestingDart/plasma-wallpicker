@@ -50,7 +50,12 @@ Icon=preferences-desktop-wallpaper
 Terminal=false
 Categories=Utility;Settings;DesktopSettings;
 StartupWMClass=plasma-wallpicker
-Actions=random;sync;
+Actions=carousel;random;sync;
+
+[Desktop Action carousel]
+Name=Carousel view
+Name[de]=Karussell-Ansicht
+Exec=$BIN --view carousel
 
 [Desktop Action random]
 Name=Random wallpaper

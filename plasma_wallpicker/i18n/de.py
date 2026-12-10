@@ -138,4 +138,40 @@ DE = {
         "Lege den Ordner in der Cloud an oder korrigiere den Namen unter "
         "⚙ Einstellungen → Ordner in der Cloud.",
     "✓  Sync finished": "✓  Sync fertig",
+    # carousel view
+    "Carousel": "Karussell",
+    "Grid": "Raster",
+    "View": "Ansicht",
+    "Folder": "Ordner",
+    "Desktop & lock": "Desktop & Sperrbildschirm",
+    "Also set the lock screen (L)": "Auch den Sperrbildschirm setzen (L)",
+    "Switch to the grid view (G)": "Zur Rasteransicht wechseln (G)",
+    "Switch to the carousel view": "Zur Karussell-Ansicht wechseln",
+    "No wallpapers match": "Keine passenden Wallpaper",
+    "← →  browse   ·   Enter  set   ·   F  favorite   ·   Esc  close":
+        "← →  blättern   ·   Enter  setzen   ·   F  Favorit   ·   Esc  schließen",
+    "open a specific view: grid or carousel": "eine bestimmte Ansicht öffnen: grid oder carousel",
+    # Wallpaper Engine
+    "Live": "Live",
+    "Static": "Statisch",
+    "LIVE": "LIVE",
+    "Workshop": "Workshop",
+    "Get more live wallpapers from the Steam Workshop (needs Wallpaper Engine in Steam). Subscribed ones show up here.":
+        "Mehr Live-Wallpaper aus dem Steam Workshop holen (braucht Wallpaper Engine in Steam). "
+        "Abonnierte erscheinen hier.",
+    "Subscribe in the Workshop – Steam downloads it and it appears here.":
+        "Im Workshop abonnieren – Steam lädt es herunter und es erscheint hier.",
+    "Show live wallpapers from Steam": "Live-Wallpaper aus Steam anzeigen",
+    "Steam not found.": "Steam nicht gefunden.",
+    "{n} live wallpapers found in Steam.": "{n} Live-Wallpaper in Steam gefunden.",
+    "To play them, install the KDE plugin <b>wallpaper-engine-kde-plugin</b> (AUR). See DEPLOY.md.":
+        "Zum Abspielen das KDE-Plugin <b>wallpaper-engine-kde-plugin</b> (AUR) installieren. "
+        "Siehe DEPLOY.de.md.",
+    "This Wallpaper Engine wallpaper cannot be played (only video, scene and web).":
+        "Dieses Wallpaper-Engine-Wallpaper kann nicht abgespielt werden (nur Video, Szene und Web).",
+    "The KDE plugin for Wallpaper Engine is not installed.\nInstall “wallpaper-engine-kde-plugin” (AUR) and log out and back in.":
+        "Das KDE-Plugin für Wallpaper Engine ist nicht installiert.\n"
+        "Installiere „wallpaper-engine-kde-plugin“ (AUR) und melde dich neu an.",
+    "⚠  only {w}×{h} – your screen has {sw}×{sh}, so it looks blurry":
+        "⚠  nur {w}×{h} – dein Bildschirm hat {sw}×{sh}, darum wirkt es unscharf",
 }

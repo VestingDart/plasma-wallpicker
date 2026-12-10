@@ -13,7 +13,22 @@ from ..config import CONFIG_FILE, save_json
 from ..i18n import _
 from ..library import EXTS
 from ..sync import PROVIDERS, describe_rclone_error, is_cloud, list_remotes, set_sync_timer, split_remote
+from ..wallpaper_engine import find_wallpapers, plugin_installed, steam_libraries
 from .welcome import language_combo
+from .widgets import Toggle
+
+
+def we_status_text() -> str:
+    """One line about what was found: Steam, wallpapers, KDE plugin."""
+    libs = steam_libraries()
+    if not libs:
+        return _("Steam not found.")
+    n = len(find_wallpapers(libs))
+    text = _("{n} live wallpapers found in Steam.").format(n=n)
+    if not plugin_installed():
+        text += "<br>" + _("To play them, install the KDE plugin <b>wallpaper-engine-kde-plugin</b> "
+                           "(AUR). See DEPLOY.md.")
+    return text
 
 
 class SettingsDialog(QDialog):
@@ -52,6 +67,7 @@ class SettingsDialog(QDialog):
         self.remote_type = QLabel("", objectName="muted")
         self.remote.currentTextChanged.connect(self.update_type)
         rrow = QHBoxLayout()
+        rrow.setSpacing(12)
         rrow.addWidget(self.remote, 1)
         rrow.addWidget(self.remote_type)
 
@@ -88,8 +104,24 @@ class SettingsDialog(QDialog):
         form.setHorizontalSpacing(18)
         self.lang = language_combo(self, cfg)
         form.addRow(_("Language"), self.lang)
+        self.view = QComboBox()
+        self.view.addItem("▦  " + _("Grid"), "grid")
+        self.view.addItem("◧  " + _("Carousel"), "carousel")
+        self.view.setCurrentIndex(1 if self.cfg.get("view") == "carousel" else 0)
+        form.addRow(_("View"), self.view)
+        self.we = Toggle(_("Show live wallpapers from Steam"))
+        self.we.setChecked(self.cfg.get("wallpaper_engine", True))
+        we_row = QVBoxLayout()
+        we_row.setSpacing(4)
+        we_row.addWidget(self.we)
+        we_status = QLabel(we_status_text(), objectName="muted")
+        we_status.setWordWrap(True)
+        we_status.setTextFormat(Qt.TextFormat.RichText)
+        we_row.addWidget(we_status)
+        form.addRow("Wallpaper Engine", we_row)
         form.addRow(_("Source"), self.source)
         form.addRow(_("Local folder"), frow)
+        self.cloud_from = form.rowCount()  # rows from here on only matter for the cloud
         form.addRow(_("Remote"), rrow)
         form.addRow(_("Folder in the cloud"), self.rpath)
         form.addRow(_("Sync"), self.mode)
@@ -120,7 +152,7 @@ class SettingsDialog(QDialog):
 
     def update_visibility(self, *_args):
         cloud = self.source.currentData() == "rclone"
-        for row in range(3, self.form.rowCount()):
+        for row in range(self.cloud_from, self.form.rowCount()):
             self.form.setRowVisible(row, cloud)
         QTimer.singleShot(0, self.fit_height)
 
@@ -182,6 +214,8 @@ class SettingsDialog(QDialog):
             QMessageBox.warning(self, _("Remote missing"), _("Please choose an rclone remote."))
             return
         self.cfg["language"] = self.lang.currentData()
+        self.cfg["view"] = self.view.currentData()
+        self.cfg["wallpaper_engine"] = self.we.isChecked()
         self.cfg["wallpaper_dir"] = str(Path(folder).expanduser())
         self.cfg["source"] = src
         if src == "rclone":

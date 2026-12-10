@@ -21,7 +21,7 @@ shows your wallpapers.
      [Nextcloud / WebDAV](#nextcloud--webdav-self-hosted) ·
      [SFTP / own server / NAS](#sftp--own-server--nas-self-hosted) ·
      [Other providers](#other-providers)
-5. [Use it](#step-3-use-it)
+5. [Use it](#step-3-use-it) · [Carousel](#carousel-view) · [Wallpaper Engine](#wallpaper-engine-live-wallpapers)
 6. [Update](#update) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall)
 
 ---
@@ -264,6 +264,51 @@ System Settings → Keyboard → Shortcuts:
 
 ---
 
+## Carousel view
+
+Click **◧ Carousel** at the top of the picker (or choose it in ⚙ Settings → View). From then
+on the shortcut opens a fullscreen carousel. **▦ Grid** at the bottom switches back.
+
+| Key | Action |
+|---|---|
+| `←` `→` / mouse wheel | Browse |
+| `Enter` / click the middle card | Set as wallpaper |
+| Click a side card | Jump to it |
+| `F` | Favorite |
+| `R` | Random wallpaper |
+| `L` | Also set the lock screen |
+| `/` | Search |
+| `G` | Grid view |
+| `Esc` | Close |
+
+The top bar shows the name, folder, **resolution** and file size. If the resolution turns
+**yellow**, the image is smaller than your screen and will look blurry.
+
+---
+
+## Wallpaper Engine (live wallpapers)
+
+1. Own **Wallpaper Engine** in Steam and install it (Steam for Linux, Proton is not needed
+   for the wallpapers themselves).
+2. Install the KDE plugin **wallpaper-engine-kde-plugin** from the AUR. Find the exact package
+   name first:
+
+   ```bash
+   paru -Ss wallpaper-engine
+   ```
+
+   Install the matching package, then **log out and back in**.
+3. Open the picker: your subscribed wallpapers appear in the **● Live** tab (carousel) or the
+   **Wallpaper Engine** folder (grid). ⚙ Settings → Wallpaper Engine shows what was found.
+
+**Getting new ones:** **⬇ Workshop** in the carousel opens the Workshop in Steam (in the
+browser if Steam is not installed). **Subscribe** to a wallpaper; Steam downloads it and the
+picker shows it a moment later.
+
+Supported: video, scene and web wallpapers. The lock screen keeps its image for live ones.
+
+---
+
 ## Update
 
 ```bash
@@ -289,6 +334,9 @@ Settings, favorites and rclone connections are kept.
 | Picker says “Folder missing” | Cloud: click “Sync now”. Local: choose the correct folder in the settings |
 | Timer runs but nothing arrives | Check the log: `journalctl --user -u plasma-wallpicker-sync.service -n 50` |
 | Outdated thumbnails | `rm -rf ~/.cache/plasma-wallpicker` and reopen the picker |
+| Wallpaper looks blurry, but sharp in the picker | The image is smaller than your screen; the small thumbnails hide that. Check with `file IMAGE.jpg`, or look at the resolution in the carousel (yellow = too small). Use a larger version of the image |
+| Live wallpaper: “plugin is not installed” | Install wallpaper-engine-kde-plugin (AUR), then log out and back in |
+| Live wallpaper stays black | Wallpaper Engine itself must be installed in Steam (the plugin needs its files) |
 
 What a sync would do, without changing anything (adjust name and path):
 

@@ -68,7 +68,6 @@ DE = {
     "Test connection": "Verbindung testen",
     "Testing …": "Teste …",
     "✓  Connected – {n} images found": "✓  Verbunden – {n} Bilder gefunden",
-    "unknown error": "unbekannter Fehler",
     "not configured": "nicht eingerichtet",
     "Please choose a remote first.": "Bitte zuerst ein Remote angeben.",
     "To connect a new cloud storage (Proton Drive, Google Drive, Nextcloud, SFTP, …) run "
@@ -128,9 +127,15 @@ DE = {
     "rclone missing": "rclone fehlt",
     "Syncing with {source} …": "Synchronisiere mit {source} …",
     "Sync failed": "Sync fehlgeschlagen",
-    "rclone exited with code {code}.\nIs the remote “{remote}” configured?\n"
-    "Test in a terminal:  rclone lsd {remote}":
-        "rclone beendete sich mit Code {code}.\nIst das Remote „{remote}“ eingerichtet?\n"
-        "Test im Terminal:  rclone lsd {remote}",
+    "rclone exited with code {code}.": "rclone beendete sich mit Code {code}.",
+    "Test in a terminal:  rclone lsd {remote}": "Test im Terminal:  rclone lsd {remote}",
+    "The folder “{path}” does not exist on “{name}”.\nFolder names are case-sensitive.":
+        "Der Ordner „{path}“ existiert nicht auf „{name}“.\n"
+        "Groß- und Kleinschreibung zählt.",
+    "Folders in “{parent}”: {folders}": "Ordner in „{parent}“: {folders}",
+    "“{parent}” contains no folders.": "„{parent}“ enthält keine Ordner.",
+    "Create the folder in the cloud or fix the name under ⚙ Settings → Folder in the cloud.":
+        "Lege den Ordner in der Cloud an oder korrigiere den Namen unter "
+        "⚙ Einstellungen → Ordner in der Cloud.",
     "✓  Sync finished": "✓  Sync fertig",
 }

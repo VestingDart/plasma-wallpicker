@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QFrame,
 from ..config import CONFIG_FILE, STATE_FILE, save_json
 from ..i18n import _
 from ..library import Entry, scan
-from ..sync import is_cloud, rclone_cmd, set_sync_timer, source_label
+from ..sync import describe_rclone_error, is_cloud, rclone_cmd, set_sync_timer, source_label
 from ..wallpaper import apply_wallpaper, remember_applied
 from .instance import restart_app
 from .roles import (ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
@@ -497,6 +497,7 @@ class Picker(QMainWindow):
         self.sync_proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.sync_proc.readyReadStandardOutput.connect(self.on_sync_output)
         self.sync_proc.finished.connect(self.on_sync_done)
+        self.sync_log = ""
         self.btn_sync.setEnabled(False)
         self.btn_sync.setText("⟳  " + _("Syncing …"))
         self.msg(_("Syncing with {source} …").format(source=source_label(self.cfg)))
@@ -505,6 +506,7 @@ class Picker(QMainWindow):
     def on_sync_output(self):
         out = bytes(self.sync_proc.readAllStandardOutput()).decode(errors="replace").strip()
         if out:
+            self.sync_log = (self.sync_log + "\n" + out)[-4000:]
             self.msg(out.splitlines()[-1][:160])
 
     def on_sync_done(self, code, _status):
@@ -513,10 +515,12 @@ class Picker(QMainWindow):
         self.btn_sync.setText("⟳  " + _("Sync now"))
         self.rescan()
         if code != 0:
-            QMessageBox.warning(self, _("Sync failed"),
-                                _("rclone exited with code {code}.\n"
-                                  "Is the remote “{remote}” configured?\n"
-                                  "Test in a terminal:  rclone lsd {remote}")
-                                .format(code=code, remote=self.cfg["rclone_remote"]))
+            self.msg(_("Sync failed"))
+            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+            try:
+                text = describe_rclone_error(code, self.cfg["rclone_remote"], self.sync_log)
+            finally:
+                QApplication.restoreOverrideCursor()
+            QMessageBox.warning(self, _("Sync failed"), text)
         else:
             self.msg(_("✓  Sync finished"))

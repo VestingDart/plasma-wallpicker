@@ -284,6 +284,7 @@ Settings, favorites and rclone connections are kept.
 | Switch the language | ⚙ Settings → Language, or set `"language": "de"` / `"en"` in the config file |
 | Remote missing in the settings | Run `rclone config` first, then reopen the settings |
 | “Test connection” fails | Run `rclone lsd NAME:` in a terminal and read the error |
+| “rclone exited with code 3” | The folder does not exist in the cloud (names are case-sensitive: `wallpapers` ≠ `Wallpapers`). Run `rclone lsd NAME:` to see the real folder names, then fix ⚙ Settings → Folder in the cloud |
 | Login expired (Proton, Google, …) | `rclone config reconnect NAME:` |
 | Picker says “Folder missing” | Cloud: click “Sync now”. Local: choose the correct folder in the settings |
 | Timer runs but nothing arrives | Check the log: `journalctl --user -u plasma-wallpicker-sync.service -n 50` |

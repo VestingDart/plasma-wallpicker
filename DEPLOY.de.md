@@ -285,6 +285,7 @@ Einstellungen, Favoriten und rclone-Verbindungen bleiben erhalten.
 | Willkommensfenster nochmal sehen | In `~/.config/plasma-wallpicker/config.json` `"setup_done": false` setzen |
 | Remote fehlt in den Einstellungen | Erst `rclone config` ausführen, dann die Einstellungen neu öffnen |
 | „Verbindung testen“ schlägt fehl | Im Terminal `rclone lsd NAME:` ausführen und die Fehlermeldung lesen |
+| „rclone beendete sich mit Code 3“ | Der Ordner existiert nicht in der Cloud (Groß-/Kleinschreibung zählt: `wallpapers` ≠ `Wallpapers`). Mit `rclone lsd NAME:` die echten Ordnernamen ansehen, dann unter ⚙ Einstellungen → Ordner in der Cloud korrigieren |
 | Anmeldung abgelaufen (Proton, Google, …) | `rclone config reconnect NAME:` |
 | Picker zeigt „Ordner fehlt“ | Cloud: „Jetzt synchronisieren“. Lokal: in den Einstellungen den richtigen Ordner wählen |
 | Timer läuft, aber nichts kommt an | Log ansehen: `journalctl --user -u plasma-wallpicker-sync.service -n 50` |

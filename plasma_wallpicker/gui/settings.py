@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, 
 from ..config import CONFIG_FILE, save_json
 from ..i18n import _
 from ..library import EXTS
-from ..sync import PROVIDERS, is_cloud, list_remotes, set_sync_timer, split_remote
+from ..sync import PROVIDERS, describe_rclone_error, is_cloud, list_remotes, set_sync_timer, split_remote
 from .welcome import language_combo
 
 
@@ -169,8 +169,8 @@ class SettingsDialog(QDialog):
             n = sum(1 for l in out.splitlines() if Path(l).suffix.lower() in EXTS)
             self.test_result.setText(_("✓  Connected – {n} images found").format(n=n))
         else:
-            last = (out.strip().splitlines() or [_("unknown error")])[-1]
-            self.test_result.setText("✗  " + last[:200])
+            self.test_result.setText("✗  " + describe_rclone_error(code, self.remote_spec(), out))
+            self.fit_height()
 
     def save(self):
         folder = self.folder.text().strip()

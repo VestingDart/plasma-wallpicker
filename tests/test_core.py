@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 from plasma_wallpicker import config, i18n  # noqa: E402
 from plasma_wallpicker.i18n.de import DE  # noqa: E402
 from plasma_wallpicker.library import scan  # noqa: E402
+from plasma_wallpicker import sync  # noqa: E402
 from plasma_wallpicker.sync import is_cloud, rclone_cmd, split_remote  # noqa: E402
 
 
@@ -59,6 +60,25 @@ class ConfigTest(unittest.TestCase):
         cfg = {"rclone_remote": "gdrive:W", "wallpaper_dir": "/w", "sync_mode": "copy"}
         self.assertEqual(rclone_cmd(cfg)[:4], ["rclone", "copy", "gdrive:W", "/w"])
         self.assertEqual(split_remote(" nas:/Pics/ "), ("nas", "Pics"))
+
+
+class RcloneErrorTest(unittest.TestCase):
+    def test_missing_folder_lists_existing_folders(self):
+        with mock.patch.object(sync, "remote_folders", return_value=["Pictures", "wallpapers"]) as rf:
+            text = sync.describe_rclone_error(3, "proton:Wallpapers")
+        rf.assert_called_once_with("proton:")
+        self.assertIn("“Wallpapers” does not exist on “proton”", text)
+        self.assertIn("Pictures, wallpapers", text)
+
+    def test_nested_folder_looks_in_parent(self):
+        with mock.patch.object(sync, "remote_folders", return_value=[]) as rf:
+            sync.describe_rclone_error(3, "nas:Media/Walls")
+        rf.assert_called_once_with("nas:Media")
+
+    def test_other_codes_show_rclone_output(self):
+        text = sync.describe_rclone_error(1, "proton:W", "INFO x\nERROR : login failed\n")
+        self.assertIn("code 1", text)
+        self.assertIn("ERROR : login failed", text)
 
 
 def ui_strings():

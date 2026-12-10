@@ -74,8 +74,9 @@ läuft als Desktop-Hintergrund.
 **In Ordner sortieren:** Am Ende des Abschnitts Wallpaper Engine auf **＋ Neuer Ordner …**
 klicken (Rechtsklick auf einen Ordner für einen Unterordner), dann Live-Wallpaper darauf ziehen.
 Oder Rechtsklick auf ein Wallpaper → **📁 In Ordner verschieben** (`Anime/Chill` macht einen
-Unterordner; Strg/Umschalt+Klick wählt mehrere aus). Rechtsklick auf einen Ordner benennt ihn
-um oder löst ihn auf. Die Dateien von Steam bleiben, wo sie sind; die Ordner merkt sich der
+Unterordner; Strg/Umschalt+Klick wählt mehrere aus). Wie echte Ordner zeigt jeder nur seine eigenen Wallpaper: Was du einsortierst, verschwindet aus
+**Nicht einsortiert** und aus dem Oberordner (alle zusammen: **Alle**, oder **● Live** im
+Wechsler). Rechtsklick auf einen Ordner benennt ihn um oder löst ihn auf. Die Dateien von Steam bleiben, wo sie sind; die Ordner merkt sich der
 Picker nur in `state.json`.
 
 **Was du brauchst**

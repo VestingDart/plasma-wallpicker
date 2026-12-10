@@ -54,6 +54,11 @@ class Views:
         else:
             self.show(name)
 
+    def save(self):
+        grid = self.windows.get("grid")
+        if grid is not None:
+            grid.save_ui()
+
     def shutdown(self):
         for win in self.windows.values():
             win.pool.clear()
@@ -88,6 +93,8 @@ def run_gui(cfg: dict, state: dict, view: str = "grid") -> int:
         QTimer.singleShot(250, views.window("grid").first_run)
     else:
         views.show(view)
+    # also when the session ends or the app is quit without closing its windows
+    app.aboutToQuit.connect(views.save)
     rc = app.exec()
     views.shutdown()
     instance.release()

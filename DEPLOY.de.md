@@ -309,7 +309,10 @@ Die obere Leiste zeigt Name, Ordner, **Auflösung** und Dateigröße. Wird die A
    Wallpaper Engine zeigt, was gefunden wurde.
 4. Optional: in Ordner sortieren. Am Ende dieses Abschnitts auf **＋ Neuer Ordner …** klicken,
    dann Wallpaper darauf ziehen (oder Rechtsklick auf ein Wallpaper → **📁 In Ordner
-   verschieben**). Rechtsklick auf einen Ordner: Unterordner, umbenennen oder auflösen.
+   verschieben**). Rechtsklick auf einen Ordner: Unterordner, umbenennen oder auflösen. Ein
+   einsortiertes Wallpaper verschwindet aus **Nicht einsortiert** und aus dem Oberordner.
+
+Der Picker merkt sich, wo du aufgehört hast: Fenstergröße, Ordner, Sortierung und den Tab im Wechsler.
 
 **Neue holen (Suche direkt im Picker):**
 

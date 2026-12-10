@@ -115,7 +115,7 @@ class Carousel(QWidget):
 
         self.all_entries: list[Entry] = []
         self.entries: list[Entry] = []
-        self.filter = "__all__"
+        self.filter = self.state.get("ui", {}).get("carousel_filter", "__all__")  # last tab
         self.index = 0
         self.pos = 0.0
         self.thumbs: dict[str, QPixmap | bool] = {}
@@ -338,6 +338,13 @@ class Carousel(QWidget):
         bs = self.bottom.sizeHint()
         self.bottom.setGeometry((self.width() - bs.width()) // 2, self.height() - bs.height() - 34,
                                 bs.width(), bs.height())
+
+    def hideEvent(self, e):
+        """Closing or hiding the switcher remembers the tab you were on."""
+        if self.state.get("ui", {}).get("carousel_filter") != self.filter:
+            self.state.setdefault("ui", {})["carousel_filter"] = self.filter
+            save_json(STATE_FILE, self.state)
+        super().hideEvent(e)
 
     def set_filter(self, key: str):
         self.filter = key

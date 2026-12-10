@@ -237,7 +237,7 @@ DE = {
     "New subfolder …": "Neuer Unterordner …",
     "✓  Folder “{folder}” created – drag live wallpapers onto it.":
         "✓  Ordner „{folder}“ angelegt – zieh Live-Wallpaper darauf.",
-    "All live wallpapers": "Alle Live-Wallpaper",
+    "Unsorted": "Nicht einsortiert",
     "✓  Added to favorites": "✓  Zu Favoriten hinzugefügt",
     "✓  Moved {n} to “{folder}”": "✓  {n} nach „{folder}“ verschoben",
 }

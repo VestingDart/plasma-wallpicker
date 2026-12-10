@@ -7,7 +7,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from PyQt6.QtCore import QEvent, QFileSystemWatcher, QProcess, QSize, Qt, QThreadPool, QTimer, QUrl
+from PyQt6.QtCore import (QByteArray, QEvent, QFileSystemWatcher, QProcess, QSize, Qt, QThreadPool,
+                          QTimer, QUrl)
 from PyQt6.QtGui import QDesktopServices, QIcon, QImage, QKeySequence, QPixmap, QShortcut
 from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QFrame, QHBoxLayout,
                              QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem,
@@ -213,8 +214,31 @@ class Picker(QMainWindow):
         QShortcut(QKeySequence("Ctrl+D"), self, self.toggle_fav_current)
         QShortcut(QKeySequence("Ctrl+R"), self, self.apply_random)
 
+        # where you left off last time (saved when the window closes, see save_ui)
+        ui = self.state.get("ui", {}).get("grid", {})
+        self.start_key = ui.get("category", "__all__")
+        if isinstance(ui.get("sort"), int) and 0 <= ui["sort"] < self.sort.count() - 1:
+            self.sort.blockSignals(True)
+            self.sort.setCurrentIndex(ui["sort"])  # not "Random": that one is meant to change
+            self.sort.blockSignals(False)
+        if ui.get("geometry"):
+            self.restoreGeometry(QByteArray.fromBase64(ui["geometry"].encode()))
+
         self.update_source_ui()
         self.rescan()
+
+    def save_ui(self):
+        """Remembers size, position, folder and sort order for the next start."""
+        self.state.setdefault("ui", {})["grid"] = {
+            "geometry": bytes(self.saveGeometry().toBase64()).decode(),
+            "category": self.current_key(),
+            "sort": self.sort.currentIndex(),
+        }
+        save_json(STATE_FILE, self.state)
+
+    def closeEvent(self, e):
+        self.save_ui()
+        super().closeEvent(e)
 
     # -- helpers --
     def update_source_ui(self):
@@ -310,7 +334,7 @@ class Picker(QMainWindow):
 
     def build_categories(self, refresh: bool = True):
         cur = self.cats.currentItem()
-        prev = cur.data(ROLE_PATH) if cur else "__all__"
+        prev = cur.data(ROLE_PATH) if cur else self.start_key
         counts: dict[str, int] = {}
         for e in self.entries:
             parts = e.folder.split("/") if e.folder else []
@@ -354,11 +378,17 @@ class Picker(QMainWindow):
         if self.cfg.get("wallpaper_engine", True):
             # its own section: Steam's wallpapers and the folders you make for them
             header(WE_FOLDER.upper())
-            add(_("All live wallpapers"), WE_FOLDER, counts.get(WE_FOLDER, 0), "●")
+            # like folders on disk: each one holds only its own wallpapers, so a wallpaper you
+            # sort into a folder disappears from "Unsorted" (all of them: "All", or ● Live)
+            own: dict[str, int] = {}
+            for e in self.entries:
+                if e.live:
+                    own[e.folder] = own.get(e.folder, 0) + 1
+            add(_("Unsorted"), WE_FOLDER, own.get(WE_FOLDER, 0), "●")
             for sub in live_folder_names(self.state, self.entries):
                 k = f"{WE_FOLDER}/{sub}"
                 depth = sub.count("/")
-                add(sub.split("/")[-1], k, counts.get(k, 0), "▢" if depth == 0 else "›", depth)
+                add(sub.split("/")[-1], k, own.get(k, 0), "▢" if depth == 0 else "›", depth)
             add(_("New folder …"), "__newlive__", None, "＋")
         self.update_counts()
 
@@ -388,6 +418,8 @@ class Picker(QMainWindow):
             es = [by_path[p] for p in self.state.get("recent", []) if p in by_path]
         elif key == "":
             es = [e for e in self.entries if e.folder == ""]
+        elif key == WE_FOLDER or key.startswith(WE_FOLDER + "/"):
+            es = [e for e in self.entries if e.folder == key]  # only its own, see build_categories
         else:
             es = [e for e in self.entries if e.folder == key or e.folder.startswith(key + "/")]
 

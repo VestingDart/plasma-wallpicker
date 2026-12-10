@@ -73,7 +73,9 @@ desktop background.
 **Sort them into folders:** click **＋ New folder …** at the end of the Wallpaper Engine section
 (right-click a folder for a subfolder), then drag live wallpapers onto it. Or right-click a
 wallpaper → **📁 Move to folder** (`Anime/Chill` makes a subfolder;
-Ctrl/Shift+click selects several). Right-click a folder to rename or remove it. Steam's files
+Ctrl/Shift+click selects several). Like folders on disk, each one shows only its own wallpapers: what you sort away disappears
+from **Unsorted** and from the parent folder (all of them: **All**, or **● Live** in the switcher).
+Right-click a folder to rename or remove it. Steam's files
 stay where they are; the folders are only remembered in `state.json`.
 
 **What you need**

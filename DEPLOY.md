@@ -308,7 +308,10 @@ The top bar shows the name, folder, **resolution** and file size. If the resolut
    shows what was found.
 4. Optional: sort them into folders. Click **＋ New folder …** at the end of that section, then
    drag wallpapers onto it (or right-click a wallpaper → **📁 Move to folder**). Right-click a
-   folder for a subfolder, to rename it or to remove it.
+   folder for a subfolder, to rename it or to remove it. A sorted wallpaper disappears from
+   **Unsorted** and from the parent folder.
+
+The picker remembers where you left off: window size, folder, sort order and the switcher's tab.
 
 **Getting new ones (search inside the picker):**
 

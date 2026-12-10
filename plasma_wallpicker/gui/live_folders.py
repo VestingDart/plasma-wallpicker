@@ -7,7 +7,8 @@ from PyQt6.QtWidgets import QInputDialog, QLineEdit, QMenu, QWidget
 
 from ..config import STATE_FILE, save_json
 from ..i18n import _
-from ..library import Entry, clean_folder, live_sub, rename_live_folder, set_live_folder
+from ..library import (Entry, add_live_folder, clean_folder, live_folder_names, live_sub,
+                       remove_live_folder, rename_live_folder, set_live_folder)
 
 MIME = "application/x-plasma-wallpicker-paths"
 
@@ -22,7 +23,19 @@ def ask_folder(parent: QWidget, title: str, text: str = "") -> str:
 
 def move_live(state: dict, paths: list[str], sub: str) -> None:
     set_live_folder(state, paths, sub)
+    add_live_folder(state, sub)
     save_json(STATE_FILE, state)
+
+
+def create_folder(parent: QWidget, state: dict, inside: str = "") -> str:
+    """Asks for a name and creates an (empty) folder, optionally inside another one."""
+    name = ask_folder(parent, _("New folder"))
+    if not name:
+        return ""
+    folder = f"{inside}/{name}" if inside else name
+    add_live_folder(state, folder)
+    save_json(STATE_FILE, state)
+    return folder
 
 
 def folder_menu(parent: QWidget, state: dict, entries: list[Entry], paths: list[str],
@@ -33,9 +46,7 @@ def folder_menu(parent: QWidget, state: dict, entries: list[Entry], paths: list[
     if not live:
         return None
     current = {live_sub(by_path[p].folder) for p in live}
-    leaves = {live_sub(e.folder) for e in entries if e.live} - {""}
-    subs = sorted({"/".join(f.split("/")[:i + 1]) for f in leaves for i in range(f.count("/") + 1)},
-                  key=str.lower)
+    subs = live_folder_names(state, entries)
 
     def move(sub: str):
         move_live(state, live, sub)
@@ -71,9 +82,6 @@ def rename_folder(parent: QWidget, state: dict, sub: str) -> bool:
 
 
 def dissolve_folder(state: dict, sub: str) -> None:
-    """Take every live wallpaper in this folder (and its subfolders) out of it."""
-    folders = state.setdefault("live_folders", {})
-    for key, f in list(folders.items()):
-        if f == sub or f.startswith(sub + "/"):
-            del folders[key]
+    """Remove the folder; every live wallpaper in it (and its subfolders) goes back to no folder."""
+    remove_live_folder(state, sub)
     save_json(STATE_FILE, state)

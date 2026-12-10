@@ -15,12 +15,13 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QFrame,
 
 from ..config import CONFIG_FILE, STATE_FILE, save_json
 from ..i18n import _
-from ..library import WE_FOLDER, Entry, live_folder, live_sub, scan_all, watch_dirs
+from ..library import WE_FOLDER, Entry, live_folder, live_folder_names, live_sub, scan_all, watch_dirs
 from ..sync import describe_rclone_error, is_cloud, rclone_cmd, set_sync_timer, source_label
 from ..wallpaper import apply_wallpaper, remember_applied
 from ..wallpaper_engine import is_live
 from .instance import restart_app
-from .live_folders import MIME, dissolve_folder, folder_menu, move_live, rename_folder
+from .live_folders import (MIME, create_folder, dissolve_folder, folder_menu, move_live,
+                           rename_folder)
 from .quality import image_size, low_resolution_note
 from .roles import (ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_DROP, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
                     ROLE_HEADER, ROLE_NAME, ROLE_PATH, ROLE_PIX)
@@ -68,6 +69,7 @@ class Picker(QMainWindow):
         self.cats.viewport().setAttribute(Qt.WidgetAttribute.WA_Hover)
         self.cats.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.cats.currentRowChanged.connect(self.refresh_grid)
+        self.cats.itemClicked.connect(self.on_cat_clicked)
         self.cats.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.cats.customContextMenuRequested.connect(self.side_menu)
         self.cats.viewport().setAcceptDrops(True)  # drop live wallpapers onto a folder
@@ -327,6 +329,8 @@ class Picker(QMainWindow):
 
         def add(label, key, count, glyph="", depth=0):
             it = QListWidgetItem(label)
+            if key == "__newlive__":  # an action, not a view: clicking it asks for a name
+                it.setFlags(Qt.ItemFlag.ItemIsEnabled)
             it.setData(ROLE_PATH, key)
             it.setData(ROLE_COUNT, count)
             it.setData(ROLE_GLYPH, glyph)
@@ -347,13 +351,15 @@ class Picker(QMainWindow):
         for k in images:
             depth = k.count("/")
             add(k.split("/")[-1], k, counts[k], "▢" if depth == 0 else "›", depth)
-        if counts.get(WE_FOLDER):  # its own section: Steam's wallpapers and your folders for them
+        if self.cfg.get("wallpaper_engine", True):
+            # its own section: Steam's wallpapers and the folders you make for them
             header(WE_FOLDER.upper())
-            add(_("All live wallpapers"), WE_FOLDER, counts[WE_FOLDER], "●")
-            for k in folders:
-                if k.startswith(WE_FOLDER + "/"):
-                    depth = live_sub(k).count("/")
-                    add(k.split("/")[-1], k, counts[k], "▢" if depth == 0 else "›", depth)
+            add(_("All live wallpapers"), WE_FOLDER, counts.get(WE_FOLDER, 0), "●")
+            for sub in live_folder_names(self.state, self.entries):
+                k = f"{WE_FOLDER}/{sub}"
+                depth = sub.count("/")
+                add(sub.split("/")[-1], k, counts.get(k, 0), "▢" if depth == 0 else "›", depth)
+            add(_("New folder …"), "__newlive__", None, "＋")
         self.update_counts()
 
         row = 1
@@ -536,14 +542,35 @@ class Picker(QMainWindow):
         self.refolder()
         self.msg(_("✓  Moved {n} to “{folder}”").format(n=len(live), folder=label))
 
+    def on_cat_clicked(self, it: QListWidgetItem):
+        if it.data(ROLE_PATH) == "__newlive__":
+            QTimer.singleShot(0, self.new_live_folder)
+
+    def new_live_folder(self, inside: str = ""):
+        folder = create_folder(self, self.state, inside)
+        if folder:
+            self.build_categories()
+            target = self.cat_item(f"{WE_FOLDER}/{folder}")
+            if target is not None:
+                self.cats.setCurrentItem(target)
+            self.msg(_("✓  Folder “{folder}” created – drag live wallpapers onto it.")
+                     .format(folder=folder.split("/")[-1]))
+
     def side_menu(self, pos):
         it = self.cats.itemAt(pos)
         if it is None or it.data(ROLE_HEADER):
             return
-        sub = live_sub(it.data(ROLE_PATH))
+        key = it.data(ROLE_PATH)
+        if key in (WE_FOLDER, "__newlive__"):
+            m = QMenu(self)
+            m.addAction("＋  " + _("New folder …"), lambda: self.new_live_folder())
+            m.exec(self.cats.viewport().mapToGlobal(pos))
+            return
+        sub = live_sub(key)
         if not sub:
             return
         m = QMenu(self)
+        m.addAction("＋  " + _("New subfolder …"), lambda: self.new_live_folder(sub))
         m.addAction("✎  " + _("Rename folder …"),
                     lambda: rename_folder(self, self.state, sub) and self.refolder())
         m.addAction("✕  " + _("Remove folder (the wallpapers stay)"),

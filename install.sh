@@ -28,6 +28,13 @@ if ((${#missing[@]})); then
 fi
 
 # 2) Program + application menu entry (English, with German translations)
+# a window that is still open would keep running the old version: close it (not a running sync)
+for pid in $(pgrep -f "plasma-wallpicker" 2>/dev/null); do
+    args="$({ tr '\0' ' ' < "/proc/$pid/cmdline"; } 2>/dev/null || true)"
+    case "$args" in
+        *python*plasma-wallpicker*) [[ "$args" == *--sync* ]] || kill "$pid" 2>/dev/null || true ;;
+    esac
+done
 say "Installing program to $APP_DIR"
 rm -rf "$APP_DIR/plasma_wallpicker"
 mkdir -p "$APP_DIR" "$(dirname "$BIN")"

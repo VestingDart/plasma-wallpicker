@@ -30,6 +30,7 @@ from ..wallpaper_engine import is_live
 from .theme import ACCENT, BG, rounded
 from .live_folders import folder_menu
 from .quality import low_resolution_note
+from .screens import current_screen
 from .thumbnails import ThumbJob, ThumbSignals
 from .workshop import WorkshopDialog
 
@@ -270,6 +271,12 @@ class Carousel(QWidget):
         """Rescans the folder and shows the carousel fullscreen."""
         self.reload(keep=self.state.get("current"))
         self.btn_lock.setChecked(self.cfg.get("also_lockscreen", False))
+        screen = current_screen()
+        if screen is not None and screen is not self.screen():
+            if self.isVisible():
+                self.hide()  # a fullscreen window only moves to another screen when shown again
+            self.setScreen(screen)
+            self.setGeometry(screen.geometry())
         self.showFullScreen()
         self.raise_()
         self.activateWindow()
@@ -701,7 +708,8 @@ class Carousel(QWidget):
         self.cfg["also_lockscreen"] = on
         save_json(CONFIG_FILE, self.cfg)
 
-    def apply_current(self, lockscreen: bool | None = None):
+    def apply_current(self, lockscreen: bool | None = None, close: bool = True):
+        """Sets the selected wallpaper; the switcher then closes (not for “Random”)."""
         path = self.current_path()
         if not path:
             return
@@ -721,15 +729,15 @@ class Carousel(QWidget):
             name=self.entries[self.index].name if is_live(path) else Path(path).name) +
                         ("  " + _("(+ lock screen)") if lockscreen and not is_live(path) else "") +
                         (("\n" + note) if (note := low_resolution_note(path)) else ""))
-        if self.cfg.get("close_after_apply"):
-            QTimer.singleShot(350, self.close)
+        if close:
+            QTimer.singleShot(450, self.close)  # long enough to see the confirmation
 
     def apply_random(self):
         choices = [i for i, e in enumerate(self.entries) if e.path != self.state.get("current")]
         if not choices:
             return
         self.go(random.choice(choices))
-        self.apply_current()
+        self.apply_current(close=False)  # stay open: press again for another one
 
     def toggle_fav(self):
         path = self.current_path()

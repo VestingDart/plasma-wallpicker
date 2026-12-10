@@ -235,7 +235,8 @@ systemctl --user list-timers plasma-wallpicker-sync.timer
 - Start **Plasma Wallpicker** from the application menu like any program. The main window
   (grid) opens.
 - Press **Meta+Alt+W** to open the **switcher** on top, also while the main window is open.
-  Press it again to close it.
+  It opens on the screen you are working on. Press it again to close it; after **Enter** it
+  closes by itself.
 - Choose a **category** on the left, then **click** an image. It is set on all screens
   immediately.
 - **Right-click** an image: also set it on the lock screen, favorite it, show it in the
@@ -276,10 +277,10 @@ main window instead? ⚙ Settings → **Shortcut opens**.
 | Key | Action |
 |---|---|
 | `←` `→` / mouse wheel | Browse |
-| `Enter` / click the middle card | Set as wallpaper |
+| `Enter` / click the middle card | Set as wallpaper and close the switcher |
 | Click a side card | Jump to it |
 | `F` | Favorite |
-| `R` | Random wallpaper |
+| `R` | Random wallpaper (stays open, press again for another) |
 | `L` | Also set the lock screen |
 | `/` | Search |
 | `G` | Grid view |
@@ -305,8 +306,9 @@ The top bar shows the name, folder, **resolution** and file size. If the resolut
 3. Open the picker: your subscribed wallpapers appear in the **● Live** tab (carousel) or the
    **Wallpaper Engine** section of the sidebar (main window). ⚙ Settings → Wallpaper Engine
    shows what was found.
-4. Optional: sort them into folders. Drag them onto a folder in that section, or right-click →
-   **📁 Move to folder** → **New folder …**. Right-click a folder to rename or remove it.
+4. Optional: sort them into folders. Click **＋ New folder …** at the end of that section, then
+   drag wallpapers onto it (or right-click a wallpaper → **📁 Move to folder**). Right-click a
+   folder for a subfolder, to rename it or to remove it.
 
 **Getting new ones (search inside the picker):**
 

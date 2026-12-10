@@ -234,6 +234,9 @@ DE = {
     "Rename folder …": "Ordner umbenennen …",
     "Remove folder (the wallpapers stay)": "Ordner auflösen (die Wallpaper bleiben)",
     "No folder": "Kein Ordner",
+    "New subfolder …": "Neuer Unterordner …",
+    "✓  Folder “{folder}” created – drag live wallpapers onto it.":
+        "✓  Ordner „{folder}“ angelegt – zieh Live-Wallpaper darauf.",
     "All live wallpapers": "Alle Live-Wallpaper",
     "✓  Added to favorites": "✓  Zu Favoriten hinzugefügt",
     "✓  Moved {n} to “{folder}”": "✓  {n} nach „{folder}“ verschoben",

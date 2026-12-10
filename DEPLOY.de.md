@@ -237,7 +237,8 @@ systemctl --user list-timers plasma-wallpicker-sync.timer
 - **Plasma Wallpicker** wie jedes Programm aus dem Startmenü starten. Das Hauptfenster
   (Raster) öffnet sich.
 - **Meta+Alt+W** öffnet zusätzlich den **Wechsler** im Vollbild, auch wenn das Hauptfenster
-  offen ist. Nochmal drücken schließt ihn.
+  offen ist, und zwar auf dem Bildschirm, auf dem du gerade arbeitest. Nochmal drücken schließt
+  ihn; nach **Enter** schließt er sich von selbst.
 - Links eine **Kategorie** wählen, dann auf ein Bild **klicken**. Es wird sofort auf allen
   Bildschirmen gesetzt.
 - **Rechtsklick** auf ein Bild: auch als Sperrbildschirm setzen, Favorit, im Dateimanager zeigen.
@@ -278,10 +279,10 @@ Hauptfenster öffnen? ⚙ Einstellungen → **Tastenkürzel öffnet**.
 | Taste | Aktion |
 |---|---|
 | `←` `→` / Mausrad | Blättern |
-| `Enter` / Klick auf die mittlere Karte | Als Hintergrund setzen |
+| `Enter` / Klick auf die mittlere Karte | Als Hintergrund setzen und Wechsler schließen |
 | Klick auf eine seitliche Karte | Dorthin springen |
 | `F` | Favorit |
-| `R` | Zufälliges Wallpaper |
+| `R` | Zufälliges Wallpaper (bleibt offen, nochmal drücken für ein anderes) |
 | `L` | Auch den Sperrbildschirm setzen |
 | `/` | Suchen |
 | `G` | Rasteransicht |
@@ -306,9 +307,9 @@ Die obere Leiste zeigt Name, Ordner, **Auflösung** und Dateigröße. Wird die A
 3. Picker öffnen: Deine abonnierten Wallpaper erscheinen im Tab **● Live** (Karussell) bzw.
    im Abschnitt **Wallpaper Engine** der Seitenleiste (Hauptfenster). ⚙ Einstellungen →
    Wallpaper Engine zeigt, was gefunden wurde.
-4. Optional: in Ordner sortieren. Auf einen Ordner in diesem Abschnitt ziehen, oder
-   Rechtsklick → **📁 In Ordner verschieben** → **Neuer Ordner …**. Rechtsklick auf einen
-   Ordner benennt ihn um oder löst ihn auf.
+4. Optional: in Ordner sortieren. Am Ende dieses Abschnitts auf **＋ Neuer Ordner …** klicken,
+   dann Wallpaper darauf ziehen (oder Rechtsklick auf ein Wallpaper → **📁 In Ordner
+   verschieben**). Rechtsklick auf einen Ordner: Unterordner, umbenennen oder auflösen.
 
 **Neue holen (Suche direkt im Picker):**
 

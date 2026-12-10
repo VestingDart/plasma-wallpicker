@@ -190,7 +190,7 @@ class SideDelegate(QStyledItemDelegate):
             indent += 20
         f.setWeight(QFont.Weight.DemiBold if selected else QFont.Weight.Normal)
         p.setFont(f)
-        count = str(idx.data(ROLE_COUNT) or 0)
+        count = "" if idx.data(ROLE_COUNT) is None else str(idx.data(ROLE_COUNT))
         cw = QFontMetrics(f).horizontalAdvance(count) + 12
         p.setPen(QColor("#ffffff" if selected else TEXT))
         text = QFontMetrics(f).elidedText(idx.data(Qt.ItemDataRole.DisplayRole),

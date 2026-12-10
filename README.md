@@ -70,8 +70,9 @@ in Steam, the picker also shows its wallpapers: the **● Live** tab in the caro
 **Wallpaper Engine** section in the sidebar of the main window. Click one and it plays as your
 desktop background.
 
-**Sort them into folders:** drag live wallpapers onto a folder in the Wallpaper Engine section,
-or right-click → **📁 Move to folder** → **New folder …** (`Anime/Chill` makes a subfolder;
+**Sort them into folders:** click **＋ New folder …** at the end of the Wallpaper Engine section
+(right-click a folder for a subfolder), then drag live wallpapers onto it. Or right-click a
+wallpaper → **📁 Move to folder** (`Anime/Chill` makes a subfolder;
 Ctrl/Shift+click selects several). Right-click a folder to rename or remove it. Steam's files
 stay where they are; the folders are only remembered in `state.json`.
 
@@ -182,6 +183,7 @@ plasma_wallpicker/
     ├── quality.py           warning for low-resolution images
     ├── workshop.py          Workshop search window
     ├── live_folders.py      folders for Wallpaper Engine wallpapers
+    ├── screens.py           finds the screen you are on (for the switcher)
     ├── welcome.py           first start dialog
     ├── settings.py          settings dialog
     ├── widgets.py           custom painted cards, sidebar, toggle

@@ -71,8 +71,9 @@ Steam besitzt, zeigt der Picker auch diese Wallpaper: im Karussell im Tab **● 
 Hauptfenster im eigenen Abschnitt **Wallpaper Engine** in der Seitenleiste. Ein Klick, und es
 läuft als Desktop-Hintergrund.
 
-**In Ordner sortieren:** Live-Wallpaper auf einen Ordner im Abschnitt Wallpaper Engine ziehen,
-oder Rechtsklick → **📁 In Ordner verschieben** → **Neuer Ordner …** (`Anime/Chill` macht einen
+**In Ordner sortieren:** Am Ende des Abschnitts Wallpaper Engine auf **＋ Neuer Ordner …**
+klicken (Rechtsklick auf einen Ordner für einen Unterordner), dann Live-Wallpaper darauf ziehen.
+Oder Rechtsklick auf ein Wallpaper → **📁 In Ordner verschieben** (`Anime/Chill` macht einen
 Unterordner; Strg/Umschalt+Klick wählt mehrere aus). Rechtsklick auf einen Ordner benennt ihn
 um oder löst ihn auf. Die Dateien von Steam bleiben, wo sie sind; die Ordner merkt sich der
 Picker nur in `state.json`.
@@ -185,6 +186,7 @@ plasma_wallpicker/
     ├── quality.py           Warnung bei zu kleinen Bildern
     ├── workshop.py          Fenster für die Workshop-Suche
     ├── live_folders.py      Ordner für Wallpaper-Engine-Wallpaper
+    ├── screens.py           erkennt deinen aktuellen Bildschirm (für den Wechsler)
     ├── welcome.py           Dialog beim ersten Start
     ├── settings.py          Einstellungsdialog
     ├── widgets.py           selbst gezeichnete Karten, Seitenleiste, Schalter

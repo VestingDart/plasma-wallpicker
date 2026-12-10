@@ -119,3 +119,19 @@ class LiveFolderTest(unittest.TestCase):
             self.assertEqual([e.folder for e in library.scan_live(state)],
                              [library.WE_FOLDER + "/Cozy"])
             self.assertEqual([e.folder for e in library.scan_live()], [library.WE_FOLDER])
+
+    def test_empty_folders_are_kept_and_renamed(self):
+        from plasma_wallpicker.library import (add_live_folder, live_folder_names,
+                                               remove_live_folder, rename_live_folder,
+                                               set_live_folder)
+        state = {}
+        add_live_folder(state, "Anime/Chill")
+        add_live_folder(state, "Cozy")
+        self.assertEqual(live_folder_names(state), ["Anime", "Anime/Chill", "Cozy"])
+        set_live_folder(state, ["/steam/431960/1"], "Anime/Chill")
+        rename_live_folder(state, "Anime", "Japan")
+        self.assertEqual(live_folder_names(state), ["Cozy", "Japan", "Japan/Chill"])
+        self.assertEqual(state["live_folders"], {"1": "Japan/Chill"})
+        remove_live_folder(state, "Japan")
+        self.assertEqual(live_folder_names(state), ["Cozy"])
+        self.assertEqual(state["live_folders"], {})

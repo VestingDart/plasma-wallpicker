@@ -44,7 +44,55 @@ def scan(root: Path) -> list[Entry]:
 WE_FOLDER = "Wallpaper Engine"
 
 
-def scan_live() -> list[Entry]:
+# Steam owns the Wallpaper Engine files, so they are never moved on disk. Their folders are
+# remembered in state.json instead, relative to the Wallpaper Engine section:
+# {"live_folders": {"<workshop id>": "Anime/Chill"}} shows up as "Wallpaper Engine/Anime/Chill".
+def live_key(path: str) -> str:
+    return Path(path).name
+
+
+def clean_folder(name: str) -> str:
+    """A folder name from the user: "a / b/" -> "a/b"; "" if nothing usable is left."""
+    parts = [s.strip() for s in name.replace("\\", "/").split("/")]
+    return "/".join(s for s in parts if s and s not in (".", ".."))
+
+
+def live_sub(folder: str) -> str:
+    """"Wallpaper Engine/Anime" -> "Anime", "Wallpaper Engine" -> ""."""
+    return folder[len(WE_FOLDER) + 1:] if folder.startswith(WE_FOLDER + "/") else ""
+
+
+def live_folder(state: dict | None, path: str) -> str:
+    sub = ((state or {}).get("live_folders") or {}).get(live_key(path))
+    return f"{WE_FOLDER}/{sub}" if sub else WE_FOLDER
+
+
+def set_live_folder(state: dict, paths: list[str], sub: str) -> None:
+    """Put live wallpapers into a folder of the Wallpaper Engine section ("" = no folder)."""
+    folders = state.setdefault("live_folders", {})
+    for path in paths:
+        if sub:
+            folders[live_key(path)] = sub
+        else:
+            folders.pop(live_key(path), None)
+
+
+def rename_live_folder(state: dict, old: str, new: str) -> int:
+    """Rename a folder with its subfolders ("" = dissolve it). Returns how many moved."""
+    folders = state.setdefault("live_folders", {})
+    n = 0
+    for key, sub in list(folders.items()):
+        if sub == old or sub.startswith(old + "/"):
+            moved = "/".join(s for s in (new, sub[len(old):].strip("/")) if s)
+            if moved:
+                folders[key] = moved
+            else:
+                del folders[key]
+            n += 1
+    return n
+
+
+def scan_live(state: dict | None = None) -> list[Entry]:
     """Wallpaper Engine wallpapers that Steam has downloaded."""
     from .wallpaper_engine import find_wallpapers
     entries = []
@@ -53,15 +101,16 @@ def scan_live() -> list[Entry]:
             mtime = item.dir.stat().st_mtime
         except OSError:
             continue
-        entries.append(Entry(str(item.dir), item.title, WE_FOLDER, mtime, item.type))
+        entries.append(Entry(str(item.dir), item.title, live_folder(state, str(item.dir)),
+                             mtime, item.type))
     return entries
 
 
-def scan_all(cfg: dict) -> list[Entry]:
+def scan_all(cfg: dict, state: dict | None = None) -> list[Entry]:
     """Images from the wallpaper folder, plus Wallpaper Engine ones if enabled."""
     entries = scan(Path(cfg["wallpaper_dir"]))
     if cfg.get("wallpaper_engine", True):
-        entries += scan_live()
+        entries += scan_live(state)
     return entries
 
 

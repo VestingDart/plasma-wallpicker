@@ -81,3 +81,41 @@ class WallpaperEngineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiveFolderTest(unittest.TestCase):
+    """Folders for live wallpapers are only remembered, Steam's files never move."""
+
+    def test_clean_folder_names(self):
+        from plasma_wallpicker.library import clean_folder
+        self.assertEqual(clean_folder(" Anime / Chill/ "), "Anime/Chill")
+        self.assertEqual(clean_folder("a\\b/../c"), "a/b/c")
+        self.assertEqual(clean_folder("  /  "), "")
+
+    def test_move_rename_and_dissolve(self):
+        from plasma_wallpicker.library import (WE_FOLDER, live_folder, rename_live_folder,
+                                               set_live_folder)
+        state = {}
+        a, b = "/steam/431960/111", "/steam/431960/222"
+        self.assertEqual(live_folder(state, a), WE_FOLDER)
+        set_live_folder(state, [a, b], "Anime/Chill")
+        self.assertEqual(state["live_folders"], {"111": "Anime/Chill", "222": "Anime/Chill"})
+        self.assertEqual(live_folder(state, a), WE_FOLDER + "/Anime/Chill")
+        rename_live_folder(state, "Anime", "Japan")
+        self.assertEqual(live_folder(state, b), WE_FOLDER + "/Japan/Chill")
+        set_live_folder(state, [a], "")
+        self.assertNotIn("111", state["live_folders"])
+        rename_live_folder(state, "Japan", "")  # dissolve, subfolders move up
+        self.assertEqual(state["live_folders"], {"222": "Chill"})
+        rename_live_folder(state, "Chill", "")
+        self.assertEqual(state["live_folders"], {})
+
+    def test_scan_uses_the_remembered_folder(self):
+        from plasma_wallpicker import library
+        d = Path(tempfile.gettempdir())
+        item = we.LiveWallpaper(d, d, d.name, "Rain", "video", "a.mp4", None)
+        with mock.patch.object(we, "find_wallpapers", return_value=[item]):
+            state = {"live_folders": {item.dir.name: "Cozy"}}
+            self.assertEqual([e.folder for e in library.scan_live(state)],
+                             [library.WE_FOLDER + "/Cozy"])
+            self.assertEqual([e.folder for e in library.scan_live()], [library.WE_FOLDER])

@@ -1,14 +1,16 @@
 """Custom painted widgets: wallpaper cards, sidebar entries, toggle, choice card."""
 from __future__ import annotations
 
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
-from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPen, QPixmap
+from PyQt6.QtCore import QMimeData, QPoint, QPointF, QRectF, QSize, Qt
+from PyQt6.QtGui import (QBrush, QColor, QDrag, QFont, QFontMetrics, QLinearGradient, QPainter,
+                         QPen, QPixmap)
 from PyQt6.QtWidgets import (QCheckBox, QHBoxLayout, QLabel, QListWidget, QPushButton, QStyle,
                              QStyledItemDelegate, QVBoxLayout)
 
 from ..i18n import _
-from .roles import (ROLE_BADGE, ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
-                    ROLE_HEADER, ROLE_NAME, ROLE_PIX)
+from .live_folders import MIME
+from .roles import (ROLE_BADGE, ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_DROP, ROLE_FAV, ROLE_FOLDER,
+                    ROLE_GLYPH, ROLE_HEADER, ROLE_NAME, ROLE_PATH, ROLE_PIX)
 from .theme import ACCENT, ACCENT_HI, MUTED, SURF, TEXT, rounded
 
 MIN_CARD_W = 280
@@ -115,6 +117,36 @@ class Grid(QListWidget):
         if self.gridSize() != QSize(cw, ch):
             self.setGridSize(QSize(cw, ch))
 
+    # dragging live wallpapers onto a folder in the sidebar
+    def mimeTypes(self):
+        return [MIME]
+
+    def mimeData(self, items):
+        md = QMimeData()
+        md.setData(MIME, "\n".join(it.data(ROLE_PATH) for it in items).encode())
+        return md
+
+    def startDrag(self, actions):
+        items = [it for it in self.selectedItems() if it.flags() & Qt.ItemFlag.ItemIsDragEnabled]
+        if not items:
+            return
+        drag = QDrag(self)
+        drag.setMimeData(self.mimeData(items))
+        pm = items[0].data(ROLE_PIX)
+        if isinstance(pm, QPixmap) and not pm.isNull():
+            small = pm.scaledToWidth(160, Qt.TransformationMode.SmoothTransformation)
+            if len(items) > 1:
+                p = QPainter(small)
+                p.setRenderHint(QPainter.RenderHint.Antialiasing)
+                badge = QRectF(small.width() - 38, 6, 32, 24)
+                p.fillPath(rounded(badge, 12), QColor(ACCENT))
+                p.setPen(QColor("#ffffff"))
+                p.drawText(badge, Qt.AlignmentFlag.AlignCenter, str(len(items)))
+                p.end()
+            drag.setPixmap(small)
+            drag.setHotSpot(QPoint(small.width() // 2, small.height() // 2))
+        drag.exec(Qt.DropAction.MoveAction)
+
 # ---- Sidebar ----------------------------------------------------------- #
 class SideDelegate(QStyledItemDelegate):
     def sizeHint(self, option, index):
@@ -144,6 +176,10 @@ class SideDelegate(QStyledItemDelegate):
                        QColor(ACCENT_HI))
         elif opt.state & QStyle.StateFlag.State_MouseOver:
             p.fillPath(rounded(box, 8), QColor(255, 255, 255, 12))
+        if idx.data(ROLE_DROP):
+            p.fillPath(rounded(box, 8), QColor(139, 92, 246, 45))
+            p.setPen(QPen(QColor(ACCENT_HI), 1.5, Qt.PenStyle.DashLine))
+            p.drawPath(rounded(box.adjusted(0.75, 0.75, -0.75, -0.75), 8))
         indent = 14 + 16 * (idx.data(ROLE_DEPTH) or 0)
         glyph = idx.data(ROLE_GLYPH) or ""
         f = QFont(opt.font)

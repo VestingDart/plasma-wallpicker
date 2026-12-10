@@ -304,8 +304,11 @@ Die obere Leiste zeigt Name, Ordner, **Auflösung** und Dateigröße. Wird die A
 
    Das passende Paket installieren, dann **ab- und wieder anmelden**.
 3. Picker öffnen: Deine abonnierten Wallpaper erscheinen im Tab **● Live** (Karussell) bzw.
-   im Ordner **Wallpaper Engine** (Raster). ⚙ Einstellungen → Wallpaper Engine zeigt, was
-   gefunden wurde.
+   im Abschnitt **Wallpaper Engine** der Seitenleiste (Hauptfenster). ⚙ Einstellungen →
+   Wallpaper Engine zeigt, was gefunden wurde.
+4. Optional: in Ordner sortieren. Auf einen Ordner in diesem Abschnitt ziehen, oder
+   Rechtsklick → **📁 In Ordner verschieben** → **Neuer Ordner …**. Rechtsklick auf einen
+   Ordner benennt ihn um oder löst ihn auf.
 
 **Neue holen (Suche direkt im Picker):**
 

@@ -221,4 +221,20 @@ DE = {
     "✓  “{title}” is downloaded – click it to set it.":
         "✓  „{title}“ ist heruntergeladen – klick drauf, um es zu setzen.",
     "{n} subscribers": "{n} Abonnenten",
+    # folders for Wallpaper Engine wallpapers
+    "Drag it onto a folder on the left to sort it.":
+        "Zieh es links auf einen Ordner, um es einzusortieren.",
+    "Folder name (use / for subfolders, e.g. Anime/Chill):":
+        "Ordnername (/ für Unterordner, z. B. Anime/Chill):",
+    "New folder": "Neuer Ordner",
+    "New folder …": "Neuer Ordner …",
+    "Move to folder": "In Ordner verschieben",
+    "Move {n} live wallpapers to folder": "{n} Live-Wallpaper in Ordner verschieben",
+    "Rename folder": "Ordner umbenennen",
+    "Rename folder …": "Ordner umbenennen …",
+    "Remove folder (the wallpapers stay)": "Ordner auflösen (die Wallpaper bleiben)",
+    "No folder": "Kein Ordner",
+    "All live wallpapers": "Alle Live-Wallpaper",
+    "✓  Added to favorites": "✓  Zu Favoriten hinzugefügt",
+    "✓  Moved {n} to “{folder}”": "✓  {n} nach „{folder}“ verschoben",
 }

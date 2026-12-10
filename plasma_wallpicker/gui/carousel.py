@@ -24,10 +24,11 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QFrame, QGraphicsBlurEf
 
 from ..config import CONFIG_FILE, STATE_FILE, save_json
 from ..i18n import _
-from ..library import Entry, scan_all, watch_dirs
+from ..library import WE_FOLDER, Entry, scan_all, watch_dirs
 from ..wallpaper import apply_wallpaper, remember_applied
 from ..wallpaper_engine import is_live
 from .theme import ACCENT, BG, rounded
+from .live_folders import folder_menu
 from .quality import low_resolution_note
 from .thumbnails import ThumbJob, ThumbSignals
 from .workshop import WorkshopDialog
@@ -275,7 +276,7 @@ class Carousel(QWidget):
         self.setFocus()
 
     def reload(self, keep: str | None = None):
-        self.all_entries = scan_all(self.cfg)
+        self.all_entries = scan_all(self.cfg, self.state)
         known = {e.path for e in self.all_entries}
         self.thumbs = {p: v for p, v in self.thumbs.items() if p in known}
         has_live = any(e.live for e in self.all_entries)
@@ -295,14 +296,23 @@ class Carousel(QWidget):
     def build_folder_menu(self):
         self.folder_menu.clear()
         tops = sorted({e.folder.split("/")[0] for e in self.all_entries}, key=str.lower)
+        live = sorted({"/".join(e.folder.split("/")[:2]) for e in self.all_entries
+                       if e.folder.startswith(WE_FOLDER + "/")}, key=str.lower)
+        tops = [f for f in tops if f != WE_FOLDER] + ([WE_FOLDER] if WE_FOLDER in tops else []) + live
         for f in tops:
-            label = f or _("Top level")
-            n = sum(1 for e in self.all_entries if (e.folder.split("/")[0] == f))
+            label = (f or _("Top level")).replace("/", "  ›  ")
+            n = sum(1 for e in self.all_entries if self.in_folder(e, f))
             self.folder_menu.addAction(f"{label}   {n}", lambda k=f: self.set_filter(k))
         self.btn_folder.setEnabled(bool(tops))
         if not self.filter.startswith("__") and self.filter not in tops:
             self.filter = "__all__"
         self.sync_tabs()
+
+    @staticmethod
+    def in_folder(e: Entry, key: str) -> bool:
+        if key.startswith(WE_FOLDER):  # "Wallpaper Engine" or one of your folders in it
+            return e.folder == key or e.folder.startswith(key + "/")
+        return e.folder.split("/")[0] == key
 
     def show_folder_menu(self):
         self.sync_tabs()  # keep the old tab checked until a folder is chosen
@@ -344,7 +354,7 @@ class Carousel(QWidget):
             by_path = {e.path: e for e in self.all_entries}
             es = [by_path[p] for p in self.state.get("recent", []) if p in by_path]
         else:
-            es = [e for e in self.all_entries if e.folder.split("/")[0] == key]
+            es = [e for e in self.all_entries if self.in_folder(e, key)]
         if key != "__recent__":
             es.sort(key=lambda e: (e.folder.lower(), e.name.lower()))
         q = self.search.text().strip().lower()
@@ -742,6 +752,10 @@ class Carousel(QWidget):
         fav = path in self.state.get("favorites", [])
         m.addAction("☆  " + _("Remove from favorites") if fav else "★  " + _("Add to favorites"),
                     self.toggle_fav)
+        sub = folder_menu(self, self.state, self.all_entries, [path],
+                          lambda: self.reload(keep=path))
+        if sub is not None:
+            m.addMenu(sub)
         m.addSeparator()
         m.addAction(_("Open in image viewer"),
                     lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(path)))

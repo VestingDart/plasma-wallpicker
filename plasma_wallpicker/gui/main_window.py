@@ -7,7 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from PyQt6.QtCore import QFileSystemWatcher, QProcess, QSize, Qt, QThreadPool, QTimer, QUrl
+from PyQt6.QtCore import QEvent, QFileSystemWatcher, QProcess, QSize, Qt, QThreadPool, QTimer, QUrl
 from PyQt6.QtGui import QDesktopServices, QIcon, QImage, QKeySequence, QPixmap, QShortcut
 from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QFrame, QHBoxLayout,
                              QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem,
@@ -15,13 +15,14 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QFrame,
 
 from ..config import CONFIG_FILE, STATE_FILE, save_json
 from ..i18n import _
-from ..library import Entry, scan_all, watch_dirs
+from ..library import WE_FOLDER, Entry, live_folder, live_sub, scan_all, watch_dirs
 from ..sync import describe_rclone_error, is_cloud, rclone_cmd, set_sync_timer, source_label
 from ..wallpaper import apply_wallpaper, remember_applied
 from ..wallpaper_engine import is_live
 from .instance import restart_app
+from .live_folders import MIME, dissolve_folder, folder_menu, move_live, rename_folder
 from .quality import image_size, low_resolution_note
-from .roles import (ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
+from .roles import (ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_DROP, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
                     ROLE_HEADER, ROLE_NAME, ROLE_PATH, ROLE_PIX)
 from .settings import SettingsDialog
 from .theme import BORDER
@@ -67,6 +68,11 @@ class Picker(QMainWindow):
         self.cats.viewport().setAttribute(Qt.WidgetAttribute.WA_Hover)
         self.cats.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.cats.currentRowChanged.connect(self.refresh_grid)
+        self.cats.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.cats.customContextMenuRequested.connect(self.side_menu)
+        self.cats.viewport().setAcceptDrops(True)  # drop live wallpapers onto a folder
+        self.cats.viewport().installEventFilter(self)
+        self.drop_item: QListWidgetItem | None = None
         sl.addWidget(self.cats, 1)
 
         bottom = QVBoxLayout()
@@ -165,7 +171,9 @@ class Picker(QMainWindow):
         self.grid.setMouseTracking(True)
         self.grid.viewport().setAttribute(Qt.WidgetAttribute.WA_Hover)
         self.grid.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
-        self.grid.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.grid.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.grid.setDragEnabled(True)
+        self.grid.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
         self.grid.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.grid.verticalScrollBar().setSingleStep(40)
         self.grid.itemClicked.connect(self.on_item)
@@ -331,13 +339,21 @@ class Picker(QMainWindow):
         add(_("Favorites"), "__fav__", 0, "★")
         add(_("Recently used"), "__recent__", 0, "↺")
         folders = sorted((k for k in counts if k), key=str.lower)
-        if folders or counts.get(""):
+        images = [k for k in folders if k != WE_FOLDER and not k.startswith(WE_FOLDER + "/")]
+        if images or counts.get(""):
             header(_("FOLDERS"))
         if counts.get(""):
             add(_("Top level"), "", counts[""], "▢")
-        for k in folders:
+        for k in images:
             depth = k.count("/")
             add(k.split("/")[-1], k, counts[k], "▢" if depth == 0 else "›", depth)
+        if counts.get(WE_FOLDER):  # its own section: Steam's wallpapers and your folders for them
+            header(WE_FOLDER.upper())
+            add(_("All live wallpapers"), WE_FOLDER, counts[WE_FOLDER], "●")
+            for k in folders:
+                if k.startswith(WE_FOLDER + "/"):
+                    depth = live_sub(k).count("/")
+                    add(k.split("/")[-1], k, counts[k], "▢" if depth == 0 else "›", depth)
         self.update_counts()
 
         row = 1
@@ -406,12 +422,16 @@ class Picker(QMainWindow):
             item = QListWidgetItem()
             item.setData(ROLE_PATH, e.path)
             item.setData(ROLE_NAME, e.name)
-            item.setData(ROLE_FOLDER, e.folder if show_folder else "")
+            item.setData(ROLE_FOLDER, self.folder_label(e, key) if show_folder else "")
             pm = self.pixmaps.get(e.path)
             item.setData(ROLE_PIX, pm if isinstance(pm, QPixmap) else (False if pm is False else None))
             size = image_size(e.path)
             item.setToolTip(f"{e.name}\n{e.folder or _('Top level')}" +
-                            (f"\n{size.width()}×{size.height()}" if size.isValid() else ""))
+                            (f"\n{size.width()}×{size.height()}" if size.isValid() else "") +
+                            ("\n\n" + _("Drag it onto a folder on the left to sort it.")
+                             if e.live else ""))
+            if not e.live:  # images live in the synced folder; only Steam ones are sorted here
+                item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsDragEnabled)
             self.style_item(item, e)
             self.grid.addItem(item)
             self.items[e.path] = item
@@ -424,6 +444,13 @@ class Picker(QMainWindow):
         if current_item:
             self.grid.setCurrentItem(current_item)
             self.grid.scrollToItem(current_item, QAbstractItemView.ScrollHint.PositionAtCenter)
+
+    @staticmethod
+    def folder_label(e: Entry, key: str) -> str:
+        """Folder shown on a card: relative to the selected folder, without "Wallpaper Engine/"."""
+        if key and not key.startswith("__") and e.folder.startswith(key + "/"):
+            return e.folder[len(key) + 1:]
+        return (live_sub(e.folder) or WE_FOLDER) if e.live else e.folder
 
     def on_thumb(self, path: str, img: QImage):
         self.pending.discard(path)
@@ -438,7 +465,90 @@ class Picker(QMainWindow):
 
     # -- actions --
     def on_item(self, it: QListWidgetItem):
+        if QApplication.keyboardModifiers() & (Qt.KeyboardModifier.ControlModifier |
+                                               Qt.KeyboardModifier.ShiftModifier):
+            return  # Ctrl/Shift+click only selects (e.g. to move several at once)
         self.apply(it.data(ROLE_PATH))
+
+    # -- folders for Wallpaper Engine wallpapers --
+    def refolder(self):
+        """Live wallpapers were moved: update their folders without scanning again."""
+        for e in self.entries:
+            if e.live:
+                e.folder = live_folder(self.state, e.path)
+        self.build_categories()
+
+    def drop_target(self, pos) -> QListWidgetItem | None:
+        it = self.cats.itemAt(pos)
+        if it is None or it.data(ROLE_HEADER):
+            return None
+        key = it.data(ROLE_PATH)
+        return it if key == "__fav__" or key == WE_FOLDER or key.startswith(WE_FOLDER + "/") else None
+
+    def set_drop_item(self, it: QListWidgetItem | None):
+        if self.drop_item is not it:
+            if self.drop_item is not None:
+                self.drop_item.setData(ROLE_DROP, False)
+            if it is not None:
+                it.setData(ROLE_DROP, True)
+            self.drop_item = it
+
+    def eventFilter(self, obj, ev):
+        if obj is self.cats.viewport():
+            t = ev.type()
+            if t in (QEvent.Type.DragEnter, QEvent.Type.DragMove):
+                it = self.drop_target(ev.position().toPoint()) \
+                    if ev.mimeData().hasFormat(MIME) else None
+                self.set_drop_item(it)
+                if it is not None or (t == QEvent.Type.DragEnter and ev.mimeData().hasFormat(MIME)):
+                    ev.acceptProposedAction()
+                else:
+                    ev.ignore()
+                return True
+            if t == QEvent.Type.DragLeave:
+                self.set_drop_item(None)
+                return True
+            if t == QEvent.Type.Drop:
+                it = self.drop_target(ev.position().toPoint())
+                self.set_drop_item(None)
+                if it is None or not ev.mimeData().hasFormat(MIME):
+                    ev.ignore()
+                    return True
+                paths = bytes(ev.mimeData().data(MIME)).decode().splitlines()
+                ev.acceptProposedAction()
+                QTimer.singleShot(0, lambda: self.drop_on(it.data(ROLE_PATH), it.text(), paths))
+                return True
+        return super().eventFilter(obj, ev)
+
+    def drop_on(self, key: str, label: str, paths: list[str]):
+        live = [p for p in paths if (e := self.entry(p)) and e.live]
+        if not live:
+            return
+        if key == "__fav__":
+            favs = self.state.setdefault("favorites", [])
+            favs += [p for p in live if p not in favs]
+            save_json(STATE_FILE, self.state)
+            self.refresh_grid()
+            self.update_counts()
+            self.msg(_("✓  Added to favorites"))
+            return
+        move_live(self.state, live, live_sub(key))
+        self.refolder()
+        self.msg(_("✓  Moved {n} to “{folder}”").format(n=len(live), folder=label))
+
+    def side_menu(self, pos):
+        it = self.cats.itemAt(pos)
+        if it is None or it.data(ROLE_HEADER):
+            return
+        sub = live_sub(it.data(ROLE_PATH))
+        if not sub:
+            return
+        m = QMenu(self)
+        m.addAction("✎  " + _("Rename folder …"),
+                    lambda: rename_folder(self, self.state, sub) and self.refolder())
+        m.addAction("✕  " + _("Remove folder (the wallpapers stay)"),
+                    lambda: (dissolve_folder(self.state, sub), self.refolder()))
+        m.exec(self.cats.viewport().mapToGlobal(pos))
 
     def apply(self, path: str, lockscreen: bool | None = None):
         if lockscreen is None:
@@ -494,12 +604,18 @@ class Picker(QMainWindow):
         if not it:
             return
         path = it.data(ROLE_PATH)
+        if not it.isSelected():
+            self.grid.setCurrentItem(it)
+        selected = [i.data(ROLE_PATH) for i in self.grid.selectedItems()] or [path]
         m = QMenu(self)
         m.addAction(_("Set as wallpaper"), lambda: self.apply(path, False))
         m.addAction(_("Set as wallpaper + lock screen"), lambda: self.apply(path, True))
         fav = path in self.state.get("favorites", [])
         m.addAction("☆  " + _("Remove from favorites") if fav else "★  " + _("Add to favorites"),
                     lambda: self.toggle_fav(path))
+        sub = folder_menu(self, self.state, self.entries, selected, self.refolder)
+        if sub is not None:
+            m.addMenu(sub)
         m.addSeparator()
         m.addAction(_("Open in image viewer"),
                     lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(path)))

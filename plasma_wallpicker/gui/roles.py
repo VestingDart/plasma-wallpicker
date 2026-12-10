@@ -12,3 +12,4 @@ ROLE_DEPTH = Qt.ItemDataRole.UserRole + 7
 ROLE_HEADER = Qt.ItemDataRole.UserRole + 8
 ROLE_GLYPH = Qt.ItemDataRole.UserRole + 9
 ROLE_BADGE = Qt.ItemDataRole.UserRole + 10  # optional (text, color) badge, e.g. in the Workshop
+ROLE_DROP = Qt.ItemDataRole.UserRole + 11   # sidebar entry under a drag (drop target)

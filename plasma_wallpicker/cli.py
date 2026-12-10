@@ -13,7 +13,7 @@ from .wallpaper import apply_wallpaper, remember_applied
 
 
 def cli_random(cfg: dict, state: dict) -> int:
-    entries = [e for e in scan_all(cfg) if e.path != state.get("current")]
+    entries = [e for e in scan_all(cfg, state) if e.path != state.get("current")]
     if not entries:
         print(_("No wallpapers found in {path}").format(path=cfg["wallpaper_dir"]), file=sys.stderr)
         return 1

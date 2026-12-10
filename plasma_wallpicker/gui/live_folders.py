@@ -1,0 +1,79 @@
+"""Folders for Wallpaper Engine wallpapers (they stay where Steam put them, see library.py)."""
+from __future__ import annotations
+
+from typing import Callable
+
+from PyQt6.QtWidgets import QInputDialog, QLineEdit, QMenu, QWidget
+
+from ..config import STATE_FILE, save_json
+from ..i18n import _
+from ..library import Entry, clean_folder, live_sub, rename_live_folder, set_live_folder
+
+MIME = "application/x-plasma-wallpicker-paths"
+
+
+def ask_folder(parent: QWidget, title: str, text: str = "") -> str:
+    """Ask for a folder name; "" if cancelled or empty."""
+    name, ok = QInputDialog.getText(
+        parent, title, _("Folder name (use / for subfolders, e.g. Anime/Chill):"),
+        QLineEdit.EchoMode.Normal, text)
+    return clean_folder(name) if ok else ""
+
+
+def move_live(state: dict, paths: list[str], sub: str) -> None:
+    set_live_folder(state, paths, sub)
+    save_json(STATE_FILE, state)
+
+
+def folder_menu(parent: QWidget, state: dict, entries: list[Entry], paths: list[str],
+                on_done: Callable[[], None]) -> QMenu | None:
+    """Submenu "Move to folder" for the live wallpapers among paths (None if there are none)."""
+    by_path = {e.path: e for e in entries}
+    live = [p for p in paths if p in by_path and by_path[p].live]
+    if not live:
+        return None
+    current = {live_sub(by_path[p].folder) for p in live}
+    leaves = {live_sub(e.folder) for e in entries if e.live} - {""}
+    subs = sorted({"/".join(f.split("/")[:i + 1]) for f in leaves for i in range(f.count("/") + 1)},
+                  key=str.lower)
+
+    def move(sub: str):
+        move_live(state, live, sub)
+        on_done()
+
+    def new_folder():
+        folder = ask_folder(parent, _("New folder"))
+        if folder:
+            move(folder)
+
+    title = _("Move to folder") if len(live) == 1 else \
+        _("Move {n} live wallpapers to folder").format(n=len(live))
+    m = QMenu("📁  " + title, parent)
+    for f in [""] + subs:
+        a = m.addAction(_("No folder") if not f else "    " * (f.count("/") + 1) + f.split("/")[-1],
+                        lambda f=f: move(f))
+        if current == {f}:
+            a.setCheckable(True)
+            a.setChecked(True)
+            a.setEnabled(False)
+    m.addSeparator()
+    m.addAction("＋  " + _("New folder …"), new_folder)
+    return m
+
+
+def rename_folder(parent: QWidget, state: dict, sub: str) -> bool:
+    new = ask_folder(parent, _("Rename folder"), sub)
+    if not new or new == sub:
+        return False
+    rename_live_folder(state, sub, new)
+    save_json(STATE_FILE, state)
+    return True
+
+
+def dissolve_folder(state: dict, sub: str) -> None:
+    """Take every live wallpaper in this folder (and its subfolders) out of it."""
+    folders = state.setdefault("live_folders", {})
+    for key, f in list(folders.items()):
+        if f == sub or f.startswith(sub + "/"):
+            del folders[key]
+    save_json(STATE_FILE, state)

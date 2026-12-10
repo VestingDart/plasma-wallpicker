@@ -27,6 +27,8 @@ Tasten im Fenster: `Strg+F` Suchen · `Strg+D` Favorit · `Strg+R` Zufällig · 
 
 ## Installation (CachyOS / Arch)
 
+**Ausführliche Schritt-für-Schritt-Anleitung inkl. Proton-Drive-Verbindung: [DEPLOY.md](DEPLOY.md)**
+
 ```bash
 git clone https://github.com/VestingDart/wallpaper.git
 cd wallpaper

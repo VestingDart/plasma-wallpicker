@@ -94,6 +94,37 @@ Am einfachsten über **⚙ Einstellungen** im Picker. Gespeichert wird alles in
 | `close_after_apply` | Fenster nach Auswahl schließen |
 | `also_lockscreen`   | Sperrbildschirm immer mit ändern |
 
+## Projektstruktur
+
+```
+plasma-wallpicker            Startskript (Symlink in ~/.local/bin)
+plasma_wallpicker/
+├── cli.py                   Kommandozeile: GUI, --random, --sync
+├── config.py                Pfade, config.json und state.json
+├── library.py               Bilder im Ordner finden
+├── wallpaper.py             Hintergrund über Plasma setzen
+├── sync.py                  rclone-Sync und systemd-Timer
+├── i18n/                    Übersetzungen (Englisch als Quelle, de.py = Deutsch)
+└── gui/                     PyQt6-Oberfläche
+    ├── app.py               startet Qt, verbindet alles
+    ├── instance.py          nur eine Instanz, Neustart
+    ├── theme.py             Dark Theme: Farben, Palette, Stylesheet
+    ├── main_window.py       Seitenleiste, Raster, Sync, Aktionen
+    ├── welcome.py           Dialog beim ersten Start
+    ├── settings.py          Einstellungsdialog
+    ├── widgets.py           selbst gezeichnete Karten, Seitenleiste, Schalter
+    ├── thumbnails.py        Vorschaubilder in Hintergrund-Threads + Cache
+    └── roles.py             Daten-Rollen der Listeneinträge
+tests/                       Tests ohne Qt (Scan, Config, Übersetzungen)
+```
+
+Programm direkt aus dem Repo starten und Tests laufen lassen:
+
+```bash
+python -m plasma_wallpicker
+python -m unittest discover -s tests
+```
+
 ## Deinstallieren
 
 ```bash

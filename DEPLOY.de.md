@@ -43,7 +43,7 @@ cd ~/plasma-wallpicker
 Das Skript
 
 - installiert bei Bedarf `python-pyqt6` und `rclone` (fragt nach deinem sudo-Passwort),
-- kopiert das Programm nach `~/.local/bin/plasma-wallpicker`,
+- kopiert das Programm nach `~/.local/share/plasma-wallpicker/` und verlinkt es als `~/.local/bin/plasma-wallpicker`,
 - legt den Startmenü-Eintrag **„Plasma Wallpicker“** an,
 - setzt das Tastenkürzel **Meta+Alt+W** (Meta = Windows-Taste),
 - richtet einen Timer für den automatischen Cloud-Abgleich ein. Der läuft nur, wenn du

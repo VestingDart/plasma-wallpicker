@@ -43,7 +43,7 @@ cd ~/plasma-wallpicker
 The script
 
 - installs `python-pyqt6` and `rclone` if needed (asks for your sudo password),
-- copies the program to `~/.local/bin/plasma-wallpicker`,
+- copies the program to `~/.local/share/plasma-wallpicker/` and links it as `~/.local/bin/plasma-wallpicker`,
 - adds **“Plasma Wallpicker”** to the application menu,
 - sets the keyboard shortcut **Meta+Alt+W** (Meta = Windows key),
 - sets up a timer for the automatic cloud sync. It only runs when you use a cloud storage.

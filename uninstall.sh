@@ -10,7 +10,7 @@ systemctl --user daemon-reload
 kwriteconfig6 --file kglobalshortcutsrc --group services \
     --group plasma-wallpicker.desktop --key _launch --delete 2>/dev/null
 rm -f "$HOME/.local/bin/plasma-wallpicker" "$HOME/.local/share/applications/plasma-wallpicker.desktop"
-rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/plasma-wallpicker"
+rm -rf "$HOME/.local/share/plasma-wallpicker" "${XDG_CACHE_HOME:-$HOME/.cache}/plasma-wallpicker"
 kbuildsycoca6 >/dev/null 2>&1
 
 echo "Removed. Settings and favorites are still in $CFG/plasma-wallpicker (delete it if you like)."

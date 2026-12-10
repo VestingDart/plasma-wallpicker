@@ -10,6 +10,7 @@ SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SHORTCUT="${SHORTCUT:-Meta+Alt+W}"
 SYNC_MINUTES="${SYNC_MINUTES:-15}"
 BIN="$HOME/.local/bin/plasma-wallpicker"
+APP_DIR="$HOME/.local/share/plasma-wallpicker"
 DESKTOP="$HOME/.local/share/applications/plasma-wallpicker.desktop"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-wallpicker"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
@@ -26,8 +27,14 @@ if ((${#missing[@]})); then
 fi
 
 # 2) Program + application menu entry (English, with German translations)
-say "Installing program to $BIN"
-install -Dm755 "$SRC_DIR/plasma-wallpicker.py" "$BIN"
+say "Installing program to $APP_DIR"
+rm -rf "$APP_DIR/plasma_wallpicker"
+mkdir -p "$APP_DIR" "$(dirname "$BIN")"
+cp -r "$SRC_DIR/plasma_wallpicker" "$APP_DIR/"
+find "$APP_DIR/plasma_wallpicker" -name __pycache__ -type d -prune -exec rm -rf {} +
+install -m755 "$SRC_DIR/plasma-wallpicker" "$APP_DIR/plasma-wallpicker"
+rm -f "$BIN"   # older versions installed a single file here
+ln -s "$APP_DIR/plasma-wallpicker" "$BIN"
 
 mkdir -p "$(dirname "$DESKTOP")"
 cat > "$DESKTOP" <<EOF

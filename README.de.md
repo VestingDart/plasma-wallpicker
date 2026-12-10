@@ -87,10 +87,20 @@ Raster im Ordner „Wallpaper Engine“. Ein Klick, und es läuft als Desktop-Hi
 ⚙ **Einstellungen → Wallpaper Engine** zeigt, wie viele Live-Wallpaper gefunden wurden und ob
 das Plugin fehlt. Dort kannst du sie auch ausblenden.
 
-**Neue holen:** Im Karussell auf **⬇ Workshop** klicken. Der Wallpaper-Engine-Workshop öffnet
-sich in Steam. Dort ein Wallpaper **abonnieren**. Steam lädt es herunter, und kurz danach
-erscheint es von selbst im Picker. Heruntergeladen wird über dein eigenes Steam-Konto; der
-Picker lädt nichts von anderswo.
+**Neue holen:** Auf **⬇ Workshop** klicken (Raster oder Karussell). Ein Suchfenster öffnet
+sich: Suche nach Text, Art (Video / Szene / Web) und im Trend / beliebt / neu / am besten
+bewertet. Ein Klick auf ein Ergebnis öffnet dessen Seite in Steam: dort **Abonnieren**
+klicken. Sobald Steam es heruntergeladen hat, steht beim Ergebnis **✓ Installiert**, und ein
+Klick setzt es als Hintergrund.
+
+Die Suche braucht deinen eigenen, kostenlosen [Steam-Web-API-Schlüssel](https://steamcommunity.com/dev/apikey);
+das Fenster erklärt, wie du ihn bekommst. Er wird nur in deiner `config.json` gespeichert
+(nur für dich lesbar). Ohne Schlüssel sucht „In Steam öffnen“ direkt in Steam. Heruntergeladen
+wird immer über dein eigenes Steam-Konto; der Picker lädt nichts von anderswo. Inhalte ab 18
+und „Application“-Wallpaper werden in der Suche ausgeblendet.
+
+**Cloud?** Dafür nicht nötig: Workshop-Abos gehören zu deinem Steam-Konto, jeder PC, auf dem
+du in Steam angemeldet bist, lädt sie von selbst herunter.
 
 Hinweise:
 - Das Plugin spielt **Video**-, **Szenen**- und **Web**-Wallpaper. „Application“-Wallpaper
@@ -141,6 +151,7 @@ Am einfachsten über **⚙ Einstellungen** im Picker. Gespeichert wird alles in
 | `also_lockscreen`   | Sperrbildschirm immer mit ändern |
 | `view`              | `grid` (Raster) oder `carousel` (Karussell), umschaltbar per Knopf im Fenster |
 | `wallpaper_engine`  | `true` = auch Wallpaper-Engine-Wallpaper aus Steam anzeigen |
+| `steam_api_key`     | dein Steam-Web-API-Schlüssel für die Workshop-Suche (im Workshop-Fenster eintragen) |
 
 ## Projektstruktur
 
@@ -153,6 +164,7 @@ plasma_wallpicker/
 ├── wallpaper.py             Hintergrund über Plasma setzen
 ├── sync.py                  rclone-Sync und systemd-Timer
 ├── wallpaper_engine.py      Wallpaper-Engine-Unterstützung (Steam)
+├── workshop.py              Workshop-Suche über die Steam-Web-API
 ├── i18n/                    Übersetzungen (Englisch als Quelle, de.py = Deutsch)
 └── gui/                     PyQt6-Oberfläche
     ├── app.py               startet Qt, verbindet alles
@@ -161,6 +173,7 @@ plasma_wallpicker/
     ├── main_window.py       Seitenleiste, Raster, Sync, Aktionen
     ├── carousel.py          Karussell-Ansicht im Vollbild
     ├── quality.py           Warnung bei zu kleinen Bildern
+    ├── workshop.py          Fenster für die Workshop-Suche
     ├── welcome.py           Dialog beim ersten Start
     ├── settings.py          Einstellungsdialog
     ├── widgets.py           selbst gezeichnete Karten, Seitenleiste, Schalter

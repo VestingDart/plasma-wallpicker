@@ -56,6 +56,12 @@ class ConfigTest(unittest.TestCase):
         self.assertTrue(cfg["setup_done"])
         self.assertTrue(is_cloud(cfg))
 
+    def test_config_is_private(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "config.json"
+            config.save_json(f, {"steam_api_key": "secret"})
+            self.assertEqual(f.stat().st_mode & 0o777, 0o600)
+
     def test_sync_command_follows_sync_mode(self):
         cfg = {"rclone_remote": "gdrive:W", "wallpaper_dir": "/w", "sync_mode": "copy"}
         self.assertEqual(rclone_cmd(cfg)[:4], ["rclone", "copy", "gdrive:W", "/w"])

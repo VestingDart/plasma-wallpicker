@@ -159,8 +159,6 @@ DE = {
     "Get more live wallpapers from the Steam Workshop (needs Wallpaper Engine in Steam). Subscribed ones show up here.":
         "Mehr Live-Wallpaper aus dem Steam Workshop holen (braucht Wallpaper Engine in Steam). "
         "Abonnierte erscheinen hier.",
-    "Subscribe in the Workshop – Steam downloads it and it appears here.":
-        "Im Workshop abonnieren – Steam lädt es herunter und es erscheint hier.",
     "Show live wallpapers from Steam": "Live-Wallpaper aus Steam anzeigen",
     "Steam not found.": "Steam nicht gefunden.",
     "{n} live wallpapers found in Steam.": "{n} Live-Wallpaper in Steam gefunden.",
@@ -174,4 +172,47 @@ DE = {
         "Installiere „wallpaper-engine-kde-plugin“ (AUR) und melde dich neu an.",
     "⚠  only {w}×{h} – your screen has {sw}×{sh}, so it looks blurry":
         "⚠  nur {w}×{h} – dein Bildschirm hat {sw}×{sh}, darum wirkt es unscharf",
+    # Workshop search
+    "API key": "API-Schlüssel",
+    "All types": "Alle Arten",
+    "Click “Subscribe” in Steam. As soon as Steam has downloaded “{title}”, it shows up here and in the picker.":
+        "Klicke in Steam auf „Abonnieren“. Sobald Steam „{title}“ heruntergeladen hat, erscheint es "
+        "hier und im Picker.",
+    "Installed": "Installiert",
+    "Most popular": "Am beliebtesten",
+    "No Steam Web API key set.": "Kein Steam-Web-API-Schlüssel eingetragen.",
+    "Note: the KDE plugin for Wallpaper Engine is not installed yet, so downloaded wallpapers cannot play. See DEPLOY.md.":
+        "Hinweis: Das KDE-Plugin für Wallpaper Engine ist noch nicht installiert, heruntergeladene "
+        "Wallpaper können also nicht abspielen. Siehe DEPLOY.de.md.",
+    "Nothing found.": "Nichts gefunden.",
+    "Open in Steam": "In Steam öffnen",
+    "Open in browser": "Im Browser öffnen",
+    "Open key page": "Schlüssel-Seite öffnen",
+    "Paste API key": "API-Schlüssel einfügen",
+    "Save and search": "Speichern und suchen",
+    "Scene": "Szene",
+    "Search": "Suchen",
+    "Search live wallpapers. Click one to get it through Steam – as soon as Steam has downloaded it, a click sets it.":
+        "Live-Wallpaper suchen. Ein Klick holt es über Steam – sobald Steam es heruntergeladen hat, "
+        "setzt ein Klick es als Hintergrund.",
+    "Searching …": "Suche läuft …",
+    "Steam Web API key": "Steam-Web-API-Schlüssel",
+    "Steam answered with error {code}.": "Steam hat mit Fehler {code} geantwortet.",
+    "Steam cannot be reached. Are you online?": "Steam ist nicht erreichbar. Bist du online?",
+    "Steam rejected the API key. Check it under “API key”.":
+        "Steam hat den API-Schlüssel abgelehnt. Prüfe ihn unter „API-Schlüssel“.",
+    "To search the Workshop inside the picker, Steam needs a free API key from your account. Open the key page, enter any domain name (e.g. <b>localhost</b>), copy the key and paste it here. It is only stored on this PC (in config.json).<br><br>Without a key, “Open in Steam” searches directly in Steam.":
+        "Damit du den Workshop direkt im Picker durchsuchen kannst, braucht Steam einen kostenlosen "
+        "API-Schlüssel von deinem Konto. Öffne die Schlüssel-Seite, trag einen beliebigen "
+        "Domainnamen ein (z. B. <b>localhost</b>), kopiere den Schlüssel und füge ihn hier ein. Er "
+        "wird nur auf diesem PC gespeichert (in config.json).<br><br>Ohne Schlüssel sucht "
+        "„In Steam öffnen“ direkt in Steam.",
+    "Top rated": "Am besten bewertet",
+    "Trending": "Im Trend",
+    "Unexpected answer from Steam.": "Unerwartete Antwort von Steam.",
+    "Waiting for Steam": "Warte auf Steam",
+    "{n} of {total} results": "{n} von {total} Ergebnissen",
+    "✓  “{title}” is downloaded – click it to set it.":
+        "✓  „{title}“ ist heruntergeladen – klick drauf, um es zu setzen.",
+    "{n} subscribers": "{n} Abonnenten",
 }

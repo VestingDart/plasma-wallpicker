@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (QCheckBox, QHBoxLayout, QLabel, QListWidget, QPushB
                              QStyledItemDelegate, QVBoxLayout)
 
 from ..i18n import _
-from .roles import (ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
+from .roles import (ROLE_BADGE, ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
                     ROLE_HEADER, ROLE_NAME, ROLE_PIX)
 from .theme import ACCENT, ACCENT_HI, MUTED, SURF, TEXT, rounded
 
@@ -79,11 +79,12 @@ class CardDelegate(QStyledItemDelegate):
         bf.setPointSizeF(8.5)
         bf.setWeight(QFont.Weight.Bold)
         p.setFont(bf)
-        if current:
-            badge = _("● ACTIVE")
+        custom = idx.data(ROLE_BADGE)
+        if current or custom:
+            badge, color = custom if custom else (_("● ACTIVE"), ACCENT)
             bw = QFontMetrics(bf).horizontalAdvance(badge) + 20
             br = QRectF(r.left() + 10, r.top() + 10, bw, 22)
-            p.fillPath(rounded(br, 11), QColor(ACCENT))
+            p.fillPath(rounded(br, 11), QColor(color))
             p.setPen(QColor("#ffffff"))
             p.drawText(br, Qt.AlignmentFlag.AlignCenter, badge)
         if idx.data(ROLE_FAV):

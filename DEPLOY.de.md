@@ -303,9 +303,19 @@ Die obere Leiste zeigt Name, Ordner, **Auflösung** und Dateigröße. Wird die A
    im Ordner **Wallpaper Engine** (Raster). ⚙ Einstellungen → Wallpaper Engine zeigt, was
    gefunden wurde.
 
-**Neue holen:** **⬇ Workshop** im Karussell öffnet den Workshop in Steam (im Browser, falls
-Steam nicht installiert ist). Ein Wallpaper **abonnieren**; Steam lädt es herunter und der
-Picker zeigt es kurz danach an.
+**Neue holen (Suche direkt im Picker):**
+
+1. Auf **⬇ Workshop** klicken (im Raster oben, im Karussell unten).
+2. Beim ersten Mal fragt das Fenster nach einem **Steam-Web-API-Schlüssel**. Auf
+   **Schlüssel-Seite öffnen** klicken, bei Steam anmelden, eine beliebige Domain eintragen
+   (z. B. `localhost`), den Schlüssel kopieren, einfügen und **Speichern und suchen** klicken.
+3. Suchen, nach Art filtern und sortieren. **Auf ein Ergebnis klicken**: Seine Seite öffnet
+   sich in Steam. Dort **Abonnieren** klicken.
+4. Beim Ergebnis steht **⏳ Warte auf Steam**, dann **✓ Installiert**, sobald Steam es
+   heruntergeladen hat. Noch einmal draufklicken, und es ist dein Hintergrund.
+
+Ohne Schlüssel sucht **In Steam öffnen** direkt in Steam. Abos gehören zu deinem Steam-Konto
+und kommen auf jedem PC an, auf dem du Steam nutzt; einen Cloud-Ordner brauchst du dafür nicht.
 
 Unterstützt: Video-, Szenen- und Web-Wallpaper. Der Sperrbildschirm behält bei Live-Wallpapern
 sein Bild.
@@ -338,6 +348,7 @@ Einstellungen, Favoriten und rclone-Verbindungen bleiben erhalten.
 | Vorschaubilder veraltet | `rm -rf ~/.cache/plasma-wallpicker` und Picker neu öffnen |
 | Wallpaper wirkt unscharf, im Picker aber scharf | Das Bild ist kleiner als dein Bildschirm; die kleinen Vorschaubilder verstecken das. Mit `file BILD.jpg` prüfen oder im Karussell auf die Auflösung schauen (gelb = zu klein). Eine größere Version des Bildes nehmen |
 | Live-Wallpaper: „Plugin ist nicht installiert“ | wallpaper-engine-kde-plugin (AUR) installieren, dann ab- und wieder anmelden |
+| Workshop-Suche: „Steam hat den API-Schlüssel abgelehnt“ | Auf steamcommunity.com/dev/apikey einen neuen Schlüssel holen und im Workshop-Fenster unter **API-Schlüssel** eintragen |
 | Live-Wallpaper bleibt schwarz | Wallpaper Engine selbst muss in Steam installiert sein (das Plugin braucht dessen Dateien) |
 
 Was ein Abgleich tun würde, ohne etwas zu ändern (Namen und Pfad anpassen):

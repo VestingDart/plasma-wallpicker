@@ -53,6 +53,7 @@ def save_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+    os.chmod(tmp, 0o600)  # may contain the Steam API key: readable for you only
     tmp.replace(path)
 
 

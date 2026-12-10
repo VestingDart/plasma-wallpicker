@@ -86,10 +86,19 @@ in Steam, the picker also shows its wallpapers: the **● Live** tab in the caro
 ⚙ **Settings → Wallpaper Engine** shows how many live wallpapers were found and whether the
 plugin is missing. You can also hide them there.
 
-**Getting more:** click **⬇ Workshop** in the carousel. The Wallpaper Engine Workshop opens in
-Steam. **Subscribe** to a wallpaper there. Steam downloads it, and it appears in the picker by
-itself a moment later. Downloads go through your own Steam account; the picker does not
-download from anywhere else.
+**Getting more:** click **⬇ Workshop** (grid or carousel). A search window opens: search
+by text, type (video / scene / web) and trending / popular / newest / top rated. Click a
+result and its page opens in Steam: click **Subscribe** there. As soon as Steam has
+downloaded it, the result is marked **✓ Installed** and a click sets it as your wallpaper.
+
+The search needs your own free [Steam Web API key](https://steamcommunity.com/dev/apikey);
+the window explains how to get it. It is stored only in your `config.json` (readable for
+you only). Without a key, “Open in Steam” searches in Steam directly. Downloads always go
+through your own Steam account; the picker does not download from anywhere else. Mature
+content and “Application” wallpapers are left out of the search.
+
+**Cloud?** Not needed for these: Workshop subscriptions belong to your Steam account, so
+every PC where you are logged in to Steam downloads them by itself.
 
 Notes:
 - The plugin plays **video**, **scene** and **web** wallpapers. “Application” wallpapers
@@ -139,6 +148,7 @@ The easiest way is **⚙ Settings** inside the picker. Everything is stored in
 | `also_lockscreen`   | always change the lock screen too |
 | `view`              | `grid` or `carousel` (switch with the button in the window) |
 | `wallpaper_engine`  | `true` = also show Wallpaper Engine wallpapers from Steam |
+| `steam_api_key`     | your Steam Web API key for the Workshop search (set in the Workshop window) |
 
 ## Project structure
 
@@ -151,6 +161,7 @@ plasma_wallpicker/
 ├── wallpaper.py             setting the wallpaper through Plasma
 ├── sync.py                  rclone sync and the systemd timer
 ├── wallpaper_engine.py      Wallpaper Engine (Steam) support
+├── workshop.py              Workshop search through the Steam Web API
 ├── i18n/                    translations (English source, de.py = German)
 └── gui/                     PyQt6 interface
     ├── app.py               starts Qt, wires everything together
@@ -159,6 +170,7 @@ plasma_wallpicker/
     ├── main_window.py       sidebar, grid, sync, actions
     ├── carousel.py          fullscreen carousel view
     ├── quality.py           warning for low-resolution images
+    ├── workshop.py          Workshop search window
     ├── welcome.py           first start dialog
     ├── settings.py          settings dialog
     ├── widgets.py           custom painted cards, sidebar, toggle

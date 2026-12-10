@@ -27,6 +27,7 @@ from .settings import SettingsDialog
 from .theme import BORDER
 from .thumbnails import ThumbJob, ThumbSignals
 from .welcome import WelcomeDialog
+from .workshop import WorkshopDialog
 from .widgets import CardDelegate, Grid, SideDelegate, Toggle
 
 
@@ -145,6 +146,11 @@ class Picker(QMainWindow):
             btn_carousel.setToolTip(_("Switch to the carousel view"))
             btn_carousel.clicked.connect(lambda: self.views.show("carousel", remember=True))
             head.addWidget(btn_carousel)
+        btn_workshop = QPushButton("⬇  " + _("Workshop"))
+        btn_workshop.setToolTip(_("Get more live wallpapers from the Steam Workshop (needs "
+                                  "Wallpaper Engine in Steam). Subscribed ones show up here."))
+        btn_workshop.clicked.connect(self.open_workshop)
+        head.addWidget(btn_workshop)
         head.addWidget(btn_random)
 
         # ---------- grid ----------
@@ -222,6 +228,15 @@ class Picker(QMainWindow):
             self.pixmaps.clear()
             self.update_source_ui()
             self.rescan()
+
+    def open_workshop(self):
+        dlg = WorkshopDialog(self, self.cfg)
+        dlg.chosen.connect(self.set_downloaded)
+        dlg.exec()
+
+    def set_downloaded(self, path: str):
+        self.rescan()
+        self.apply(path)
 
     def open_settings(self, preset_source: str | None = None):
         old_dir, old_lang = self.cfg["wallpaper_dir"], self.cfg.get("language", "en")

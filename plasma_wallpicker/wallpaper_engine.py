@@ -20,8 +20,6 @@ from .i18n import _
 APP_ID = "431960"
 PLUGIN_ID = "com.github.catsout.wallpaperEngineKde"
 LIVE_TYPES = {"video", "scene", "web"}  # what the KDE plugin can play
-WORKSHOP_URL = f"steam://url/SteamWorkshopPage/{APP_ID}"
-WORKSHOP_WEB_URL = f"https://steamcommunity.com/app/{APP_ID}/workshop/"
 
 _HOME = Path.home()
 STEAM_ROOTS = [

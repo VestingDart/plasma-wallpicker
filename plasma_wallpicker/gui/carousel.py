@@ -26,10 +26,11 @@ from ..config import CONFIG_FILE, STATE_FILE, save_json
 from ..i18n import _
 from ..library import Entry, scan_all, watch_dirs
 from ..wallpaper import apply_wallpaper, remember_applied
-from ..wallpaper_engine import WORKSHOP_URL, WORKSHOP_WEB_URL, is_live
+from ..wallpaper_engine import is_live
 from .theme import ACCENT, BG, rounded
 from .quality import low_resolution_note
 from .thumbnails import ThumbJob, ThumbSignals
+from .workshop import WorkshopDialog
 
 PREVIEW = (1920, 1200)   # size of the large picture in the middle (16:10)
 SLANT = 0.10             # horizontal shift of the top edge, relative to the card height
@@ -751,11 +752,20 @@ class Carousel(QWidget):
         m.exec(QCursor.pos())
 
     def open_workshop(self):
-        """Opens the Wallpaper Engine Workshop in Steam (or in the browser without Steam).
-        Steam downloads subscribed wallpapers; the folder watcher then adds them here."""
-        url = WORKSHOP_URL if shutil.which("steam") else WORKSHOP_WEB_URL
-        QDesktopServices.openUrl(QUrl(url))
-        self.show_toast(_("Subscribe in the Workshop – Steam downloads it and it appears here."))
+        """Workshop search; Steam downloads what you get there, the watcher adds it here."""
+        dlg = WorkshopDialog(self, self.cfg)
+        dlg.chosen.connect(self.set_downloaded)
+        dlg.exec()
+        self.activateWindow()
+        self.setFocus()
+
+    def set_downloaded(self, path: str):
+        self.filter = "__live__"
+        self.search.clear()
+        self.reload(keep=path)
+        self.sync_tabs()
+        if self.current_path() == path:
+            self.apply_current()
 
     def to_grid(self):
         if self.views is not None:

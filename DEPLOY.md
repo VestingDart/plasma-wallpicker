@@ -301,9 +301,19 @@ The top bar shows the name, folder, **resolution** and file size. If the resolut
 3. Open the picker: your subscribed wallpapers appear in the **● Live** tab (carousel) or the
    **Wallpaper Engine** folder (grid). ⚙ Settings → Wallpaper Engine shows what was found.
 
-**Getting new ones:** **⬇ Workshop** in the carousel opens the Workshop in Steam (in the
-browser if Steam is not installed). **Subscribe** to a wallpaper; Steam downloads it and the
-picker shows it a moment later.
+**Getting new ones (search inside the picker):**
+
+1. Click **⬇ Workshop** (in the grid at the top, in the carousel at the bottom).
+2. The first time, the window asks for a **Steam Web API key**. Click **Open key page**, log in
+   to Steam, enter any domain (e.g. `localhost`), copy the key, paste it and click
+   **Save and search**.
+3. Search, filter by type and sort. **Click a result**: its page opens in Steam. Click
+   **Subscribe** there.
+4. The result shows **⏳ Waiting for Steam**, then **✓ Installed** as soon as Steam has
+   downloaded it. Click it once more and it is your wallpaper.
+
+Without a key, **Open in Steam** searches in Steam itself. Subscriptions belong to your Steam
+account, so they arrive on every PC where you use Steam; no cloud folder is needed for them.
 
 Supported: video, scene and web wallpapers. The lock screen keeps its image for live ones.
 
@@ -336,6 +346,7 @@ Settings, favorites and rclone connections are kept.
 | Outdated thumbnails | `rm -rf ~/.cache/plasma-wallpicker` and reopen the picker |
 | Wallpaper looks blurry, but sharp in the picker | The image is smaller than your screen; the small thumbnails hide that. Check with `file IMAGE.jpg`, or look at the resolution in the carousel (yellow = too small). Use a larger version of the image |
 | Live wallpaper: “plugin is not installed” | Install wallpaper-engine-kde-plugin (AUR), then log out and back in |
+| Workshop search: “Steam rejected the API key” | Get a new key on steamcommunity.com/dev/apikey and enter it under **API key** in the Workshop window |
 | Live wallpaper stays black | Wallpaper Engine itself must be installed in Steam (the plugin needs its files) |
 
 What a sync would do, without changing anything (adjust name and path):

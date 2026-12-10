@@ -308,7 +308,7 @@ class Picker(QMainWindow):
         else:
             self.msg(str(root))
 
-    def build_categories(self):
+    def build_categories(self, refresh: bool = True):
         cur = self.cats.currentItem()
         prev = cur.data(ROLE_PATH) if cur else "__all__"
         counts: dict[str, int] = {}
@@ -369,7 +369,8 @@ class Picker(QMainWindow):
                 row = i
         self.cats.setCurrentRow(row)
         self.cats.blockSignals(False)
-        self.refresh_grid()
+        if refresh:
+            self.refresh_grid()
 
     def current_key(self):
         it = self.cats.currentItem()
@@ -409,15 +410,18 @@ class Picker(QMainWindow):
         it.setData(ROLE_FAV, e.path in self.state.get("favorites", []))
         it.setData(ROLE_CUR, e.path == self.state.get("current"))
 
-    def refresh_grid(self, *_args):
-        es = self.visible_entries()
+    def update_header(self, n: int):
         key = self.current_key()
         it = self.cats.currentItem()
         self.cat_title.setText(it.text() if it and not it.data(ROLE_HEADER) else _("All"))
-        n = len(es)
         self.cat_sub.setText(_("{n} wallpapers").format(n=n) +
                              ("" if key == "__all__" or not self.entries
                               else "  ·  " + _("of {total}").format(total=len(self.entries))))
+
+    def refresh_grid(self, *_args):
+        es = self.visible_entries()
+        key = self.current_key()
+        self.update_header(len(es))
         self.grid.setUpdatesEnabled(False)
         self.grid.clear()
         self.items = {}
@@ -477,12 +481,29 @@ class Picker(QMainWindow):
         self.apply(it.data(ROLE_PATH))
 
     # -- folders for Wallpaper Engine wallpapers --
-    def refolder(self):
-        """Live wallpapers were moved: update their folders without scanning again."""
+    def refolder(self, in_place: bool = True):
+        """Live wallpapers were moved: update their folders without scanning again.
+
+        in_place: keep the grid where it is and only take out the cards that no longer belong
+        to this view, so the next ones slide up instead of the list jumping around."""
         for e in self.entries:
             if e.live:
                 e.folder = live_folder(self.state, e.path)
-        self.build_categories()
+        if not in_place:
+            self.build_categories()
+            return
+        self.build_categories(refresh=False)
+        key = self.current_key()
+        visible = {e.path for e in self.visible_entries()}
+        self.grid.setUpdatesEnabled(False)
+        for path, item in list(self.items.items()):
+            if path not in visible:
+                self.grid.takeItem(self.grid.row(item))
+                del self.items[path]
+            elif (e := self.entry(path)) is not None and e.live:
+                item.setData(ROLE_FOLDER, self.folder_label(e, key))
+        self.grid.setUpdatesEnabled(True)
+        self.update_header(len(visible))
 
     def drop_target(self, pos) -> QListWidgetItem | None:
         it = self.cats.itemAt(pos)
@@ -572,9 +593,9 @@ class Picker(QMainWindow):
         m = QMenu(self)
         m.addAction("＋  " + _("New subfolder …"), lambda: self.new_live_folder(sub))
         m.addAction("✎  " + _("Rename folder …"),
-                    lambda: rename_folder(self, self.state, sub) and self.refolder())
+                    lambda: rename_folder(self, self.state, sub) and self.refolder(False))
         m.addAction("✕  " + _("Remove folder (the wallpapers stay)"),
-                    lambda: (dissolve_folder(self.state, sub), self.refolder()))
+                    lambda: (dissolve_folder(self.state, sub), self.refolder(False)))
         m.exec(self.cats.viewport().mapToGlobal(pos))
 
     def apply(self, path: str, lockscreen: bool | None = None):

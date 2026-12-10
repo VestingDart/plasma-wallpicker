@@ -82,6 +82,7 @@ Icon=preferences-desktop-wallpaper
 Terminal=false
 Categories=Utility;DesktopSettings;
 StartupWMClass=plasma-wallpicker
+X-KDE-Shortcuts=$SHORTCUT
 EOF
 
 # 3) Configuration: the source (local folder or cloud) and the language are chosen
@@ -131,25 +132,51 @@ else
 fi
 
 # 5) Keyboard shortcut
+# Plasma 6 keeps global shortcuts in memory (kglobalaccel inside KWin) and writes them back to
+# kglobalshortcutsrc itself, so editing that file alone does nothing until the next login and
+# can be overwritten. Change them in the running session over D-Bus, like System Settings does.
 say "Setting keyboard shortcut $SHORTCUT"
-kbuildsycoca6 >/dev/null 2>&1 || true
+OLD_ID=(plasma-wallpicker.desktop _launch "Plasma Wallpicker" "Plasma Wallpicker")
+NEW_ID=(plasma-wallpicker-switcher.desktop _launch "Wallpaper Switcher" "Wallpaper Switcher")
+kga() {
+    busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel "$@" 2>/dev/null
+}
+key="$(python3 -c 'import sys
+from PyQt6.QtGui import QKeySequence
+s = QKeySequence.fromString(sys.argv[1], QKeySequence.SequenceFormat.PortableText)
+print(s[0].toCombined() if s.count() == 1 else "")' "$SHORTCUT" 2>/dev/null || true)"
+
+# for the next login (and when D-Bus is not reachable, e.g. installing from a TTY)
 if command -v kwriteconfig6 >/dev/null; then
     # older versions put the shortcut on the main entry: move it to the switcher
     kwriteconfig6 --file kglobalshortcutsrc --group services \
         --group plasma-wallpicker.desktop --key _launch --delete 2>/dev/null || true
     kwriteconfig6 --file kglobalshortcutsrc --group services \
         --group plasma-wallpicker-switcher.desktop --key _launch "$SHORTCUT"
-    systemctl --user restart plasma-kglobalaccel.service 2>/dev/null || true
 fi
+kbuildsycoca6 >/dev/null 2>&1 || true
+
+shortcut_ok=no
+if command -v busctl >/dev/null && [[ -n "$key" ]] && kga allMainComponents >/dev/null; then
+    # free the key from the main entry first, otherwise the switcher cannot get it
+    kga setForeignShortcutKeys 'asa(ai)' 4 "${OLD_ID[@]}" 0 >/dev/null || true
+    kga doRegister as 4 "${NEW_ID[@]}" >/dev/null || true
+    kga setForeignShortcutKeys 'asa(ai)' 4 "${NEW_ID[@]}" 1 4 "$key" 0 0 0 >/dev/null || true
+    if kga shortcutKeys as 4 "${NEW_ID[@]}" | grep -qw -- "$key"; then
+        shortcut_ok=yes
+        say "Shortcut active: $SHORTCUT opens the switcher."
+    fi
+fi
+[[ $shortcut_ok == yes ]] || say "Shortcut saved; it becomes active after logging out and back in."
 
 cat <<EOF
 
 Done!
   • The app:  "Plasma Wallpicker" in the application menu (opens like any program)
   • Quick switcher:  $SHORTCUT  (press again to close it)
-  • Shortcut not working? Log out and back in, or go to
-    System Settings → Keyboard → Shortcuts → "Add New" → Application
-    → choose "Wallpaper Switcher" and set a shortcut.
+  • Shortcut not working? Log out and back in. Still nothing: System Settings
+    → Keyboard → Shortcuts → search "Wallpaper Switcher" and set a shortcut there
+    (or "Add New" → Application → "Wallpaper Switcher").
   • On first start a welcome dialog asks where your wallpapers come from:
     a folder on this computer or a cloud storage (Proton Drive, Google Drive,
     Nextcloud, SFTP, …). The language (English/Deutsch) can be switched there too.

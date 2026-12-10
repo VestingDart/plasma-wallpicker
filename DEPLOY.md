@@ -340,7 +340,7 @@ Settings, favorites and rclone connections are kept.
 
 | Problem | Solution |
 |---|---|
-| Shortcut does nothing | Log out and back in. Otherwise: System Settings → Keyboard → Shortcuts → **Add New** → Application → “Plasma Wallpicker” → set a shortcut |
+| Shortcut does nothing | Run `./install.sh` again inside your Plasma session (it sets the shortcut in the running session and says “Shortcut active”). Otherwise: System Settings → Keyboard → Shortcuts → search “Wallpaper Switcher” and set the shortcut there. Make sure “Plasma Wallpicker” does not also have Meta+Alt+W |
 | Shortcut is already taken | `SHORTCUT="Meta+Shift+W" ./install.sh`, or change it in System Settings |
 | Show the welcome dialog again | Set `"setup_done": false` in `~/.config/plasma-wallpicker/config.json` |
 | Switch the language | ⚙ Settings → Language, or set `"language": "de"` / `"en"` in the config file |

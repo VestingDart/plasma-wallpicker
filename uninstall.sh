@@ -10,6 +10,9 @@ systemctl --user daemon-reload
 for entry in plasma-wallpicker.desktop plasma-wallpicker-switcher.desktop; do
     kwriteconfig6 --file kglobalshortcutsrc --group services \
         --group "$entry" --key _launch --delete 2>/dev/null
+    # and in the running session (Plasma 6 keeps shortcuts in memory)
+    busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel \
+        setForeignShortcutKeys 'asa(ai)' 4 "$entry" _launch "" "" 0 >/dev/null 2>&1
 done
 rm -f "$HOME/.local/bin/plasma-wallpicker" "$HOME/.local/share/applications/plasma-wallpicker.desktop" \
       "$HOME/.local/share/applications/plasma-wallpicker-switcher.desktop"

@@ -343,7 +343,7 @@ Einstellungen, Favoriten und rclone-Verbindungen bleiben erhalten.
 
 | Problem | Lösung |
 |---|---|
-| Tastenkürzel reagiert nicht | Einmal ab- und wieder anmelden. Sonst: Systemeinstellungen → Tastatur → Kurzbefehle → **Neu hinzufügen** → Anwendung → „Plasma Wallpicker“ → Kürzel festlegen |
+| Tastenkürzel reagiert nicht | `./install.sh` nochmal in deiner Plasma-Sitzung ausführen (es setzt das Kürzel in der laufenden Sitzung und meldet „Shortcut active“). Sonst: Systemeinstellungen → Tastatur → Kurzbefehle → nach „Wallpaper-Wechsler“ suchen und das Kürzel dort setzen. Achte darauf, dass „Plasma Wallpicker“ nicht auch Meta+Alt+W hat |
 | Kürzel ist schon belegt | `SHORTCUT="Meta+Shift+W" ./install.sh` oder in den Systemeinstellungen ändern |
 | Willkommensfenster nochmal sehen | In `~/.config/plasma-wallpicker/config.json` `"setup_done": false` setzen |
 | Remote fehlt in den Einstellungen | Erst `rclone config` ausführen, dann die Einstellungen neu öffnen |

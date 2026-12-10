@@ -158,14 +158,31 @@ kbuildsycoca6 >/dev/null 2>&1 || true
 
 shortcut_ok=no
 if command -v busctl >/dev/null && [[ -n "$key" ]] && kga allMainComponents >/dev/null; then
+    COMP=/component/plasma_wallpicker_switcher_desktop
+    kgc() {
+        busctl --user call org.kde.kglobalaccel "$COMP" org.kde.kglobalaccel.Component "$@" 2>/dev/null
+    }
     # free the key from the main entry first, otherwise the switcher cannot get it
     kga setForeignShortcutKeys 'asa(ai)' 4 "${OLD_ID[@]}" 0 >/dev/null || true
-    kga doRegister as 4 "${NEW_ID[@]}" >/dev/null || true
-    kga setForeignShortcutKeys 'asa(ai)' 4 "${NEW_ID[@]}" 1 4 "$key" 0 0 0 >/dev/null || true
-    if kga shortcutKeys as 4 "${NEW_ID[@]}" | grep -qw -- "$key"; then
-        shortcut_ok=yes
-        say "Shortcut active: $SHORTCUT opens the switcher."
-    fi
+    # Drop the switcher's entry from the running session (also a broken one from an earlier
+    # install) and let KDE load it again from the .desktop file, which carries the shortcut
+    # (X-KDE-Shortcuts). Never create it with doRegister: that adds a copy that never activates.
+    kgc cleanUp >/dev/null || true
+    mv "$SWITCHER" "$SWITCHER.tmp" && mv "$SWITCHER.tmp" "$SWITCHER"  # make sure KDE re-reads it
+    kbuildsycoca6 >/dev/null 2>&1 || true
+    for _ in $(seq 20); do
+        if kgc isActive | grep -q true; then
+            if ! kga shortcutKeys as 4 "${NEW_ID[@]}" | grep -qw -- "$key"; then
+                kga setForeignShortcutKeys 'asa(ai)' 4 "${NEW_ID[@]}" 1 4 "$key" 0 0 0 >/dev/null || true
+            fi
+            if kga shortcutKeys as 4 "${NEW_ID[@]}" | grep -qw -- "$key"; then
+                shortcut_ok=yes
+                say "Shortcut active: $SHORTCUT opens the switcher."
+            fi
+            break
+        fi
+        sleep 0.5
+    done
 fi
 [[ $shortcut_ok == yes ]] || say "Shortcut saved; it becomes active after logging out and back in."
 

@@ -21,7 +21,7 @@ Proton Drive: /Wallpapers/…
 ~/Bilder/Wallpapers/…  (lokale Kopie)
         │  Meta+Alt+W
         ▼
-Wallpaper Picker → Klick → Hintergrund ist gesetzt
+Plasma Wallpicker → Klick → Hintergrund ist gesetzt
 ```
 
 Proton Drive hat keinen offiziellen Linux-Client. Deshalb verbindet sich das Tool
@@ -53,11 +53,11 @@ Proton-Drive-Unterstützung.
 ## Schritt 2: Herunterladen und installieren
 
 ```bash
-git clone https://github.com/VestingDart/wallpaper.git ~/wallpaper
+git clone https://github.com/VestingDart/plasma-wallpicker.git ~/plasma-wallpicker
 ```
 
 ```bash
-cd ~/wallpaper
+cd ~/plasma-wallpicker
 ```
 
 ```bash
@@ -67,8 +67,8 @@ cd ~/wallpaper
 Das Skript
 
 - installiert bei Bedarf `python-pyqt6` und `rclone` (fragt nach deinem sudo-Passwort),
-- kopiert das Programm nach `~/.local/bin/wallpaper-picker`,
-- legt den Startmenü-Eintrag **„Wallpaper Picker“** an,
+- kopiert das Programm nach `~/.local/bin/plasma-wallpicker`,
+- legt den Startmenü-Eintrag **„Plasma Wallpicker“** an,
 - setzt das Tastenkürzel **Meta+Alt+W**,
 - richtet einen Timer ein, der alle 15 Minuten synchronisiert.
 
@@ -130,19 +130,19 @@ rclone ls proton:Wallpapers
 Bilder jetzt einmal holen:
 
 ```bash
-~/.local/bin/wallpaper-picker --sync
+~/.local/bin/plasma-wallpicker --sync
 ```
 
 Automatischen Abgleich alle 15 Minuten einschalten:
 
 ```bash
-systemctl --user enable --now wallpaper-sync.timer
+systemctl --user enable --now plasma-wallpicker-sync.timer
 ```
 
 Prüfen, ob der Timer läuft und wann er das nächste Mal startet:
 
 ```bash
-systemctl --user list-timers wallpaper-sync.timer
+systemctl --user list-timers plasma-wallpicker-sync.timer
 ```
 
 > **Wichtig:** Der Abgleich läuft nur **von Proton Drive zum PC**. Der lokale Ordner ist
@@ -181,7 +181,7 @@ es mit dem Sync-Knopf.
 Systemeinstellungen → Tastatur → Kurzbefehle):
 
 ```bash
-~/.local/bin/wallpaper-picker --random
+~/.local/bin/plasma-wallpicker --random
 ```
 
 ---
@@ -189,7 +189,7 @@ Systemeinstellungen → Tastatur → Kurzbefehle):
 ## Aktualisieren
 
 ```bash
-cd ~/wallpaper && git pull && ./install.sh
+cd ~/plasma-wallpicker && git pull && ./install.sh
 ```
 
 Einstellungen, Favoriten und die rclone-Verbindung bleiben dabei erhalten.
@@ -200,14 +200,14 @@ Einstellungen, Favoriten und die rclone-Verbindung bleiben dabei erhalten.
 
 | Problem | Lösung |
 |---|---|
-| Tastenkürzel reagiert nicht | Einmal ab- und wieder anmelden. Sonst: Systemeinstellungen → Tastatur → Kurzbefehle → **Neu hinzufügen** → Anwendung → „Wallpaper Picker“ → Kürzel festlegen |
+| Tastenkürzel reagiert nicht | Einmal ab- und wieder anmelden. Sonst: Systemeinstellungen → Tastatur → Kurzbefehle → **Neu hinzufügen** → Anwendung → „Plasma Wallpicker“ → Kürzel festlegen |
 | Kürzel ist schon belegt | `SHORTCUT="Meta+Shift+W" ./install.sh` oder in den Systemeinstellungen ändern |
 | „Sync fehlgeschlagen“ | `rclone lsd proton:` im Terminal ausführen und die Fehlermeldung lesen |
 | rclone meldet Anmeldefehler / Token abgelaufen | `rclone config reconnect proton:` (fragt ggf. erneut nach dem 2FA-Code) |
-| Picker zeigt „Ordner fehlt“ | Erst `~/.local/bin/wallpaper-picker --sync` ausführen |
-| Timer läuft, aber nichts kommt an | Log ansehen: `journalctl --user -u wallpaper-sync.service -n 50` |
-| Anderen Ordner oder anderes Remote nutzen | `~/.config/wallpaper-picker/config.json` bearbeiten (`wallpaper_dir`, `rclone_remote`) |
-| Vorschaubilder veraltet | `rm -rf ~/.cache/wallpaper-picker` und Picker neu öffnen |
+| Picker zeigt „Ordner fehlt“ | Erst `~/.local/bin/plasma-wallpicker --sync` ausführen |
+| Timer läuft, aber nichts kommt an | Log ansehen: `journalctl --user -u plasma-wallpicker-sync.service -n 50` |
+| Anderen Ordner oder anderes Remote nutzen | `~/.config/plasma-wallpicker/config.json` bearbeiten (`wallpaper_dir`, `rclone_remote`) |
+| Vorschaubilder veraltet | `rm -rf ~/.cache/plasma-wallpicker` und Picker neu öffnen |
 
 Den Sync-Befehl kannst du auch direkt ausprobieren, um alle Meldungen zu sehen:
 
@@ -222,7 +222,7 @@ rclone sync proton:Wallpapers ~/Bilder/Wallpapers -v --dry-run
 ## Deinstallieren
 
 ```bash
-cd ~/wallpaper && ./uninstall.sh
+cd ~/plasma-wallpicker && ./uninstall.sh
 ```
 
 Das entfernt Programm, Kürzel, Startmenü-Eintrag und Timer. Deine Bilder, die

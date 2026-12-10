@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Wallpaper Picker für KDE Plasma.
+"""Plasma Wallpicker für KDE Plasma.
 
 Zeigt alle Bilder aus einem (mit Proton Drive synchronisierten) Ordner als
 Vorschau-Raster an, gruppiert nach Unterordnern. Ein Klick setzt das Bild
 als Hintergrund.
 
 Aufrufe:
-  wallpaper-picker            GUI öffnen (nochmal aufrufen = schließen)
-  wallpaper-picker --random   zufälliges Wallpaper setzen, ohne GUI
-  wallpaper-picker --sync     Ordner einmal mit Proton Drive abgleichen (rclone)
+  plasma-wallpicker            GUI öffnen (nochmal aufrufen = schließen)
+  plasma-wallpicker --random   zufälliges Wallpaper setzen, ohne GUI
+  plasma-wallpicker --sync     Ordner einmal mit Proton Drive abgleichen (rclone)
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-APP = "wallpaper-picker"
+APP = "plasma-wallpicker"
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / APP
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / APP / "thumbs"
 CONFIG_FILE = CONFIG_DIR / "config.json"
@@ -550,7 +550,7 @@ def run_gui(cfg: dict, state: dict) -> int:
     class Picker(QMainWindow):
         def __init__(self):
             super().__init__()
-            self.setWindowTitle("Wallpaper")
+            self.setWindowTitle("Plasma Wallpicker")
             self.setWindowIcon(QIcon.fromTheme("preferences-desktop-wallpaper"))
             self.resize(1400, 860)
             self.entries: list[Entry] = []
@@ -569,7 +569,7 @@ def run_gui(cfg: dict, state: dict) -> int:
             sl = QVBoxLayout(side)
             sl.setContentsMargins(0, 20, 0, 16)
             sl.setSpacing(0)
-            t = QLabel("Wallpaper", objectName="appTitle")
+            t = QLabel("Wallpicker", objectName="appTitle")
             t.setContentsMargins(22, 0, 0, 0)
             remote = QLabel("☁  " + cfg["rclone_remote"], objectName="appSub")
             remote.setContentsMargins(22, 2, 0, 10)
@@ -998,7 +998,7 @@ def run_gui(cfg: dict, state: dict) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(prog=APP, description="Wallpaper Picker für KDE Plasma")
+    ap = argparse.ArgumentParser(prog=APP, description="Plasma Wallpicker für KDE Plasma")
     ap.add_argument("--random", action="store_true", help="zufälliges Wallpaper setzen (ohne GUI)")
     ap.add_argument("--sync", action="store_true", help="Ordner mit Proton Drive abgleichen (rclone)")
     args = ap.parse_args()

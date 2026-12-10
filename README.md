@@ -1,4 +1,8 @@
-# Wallpaper Picker für KDE Plasma
+# Plasma Wallpicker
+
+![Plasma Wallpicker im Dark Mode](docs/screenshot.png)
+
+_Wallpaper-Auswahl für KDE Plasma, synchronisiert mit Proton Drive._
 
 Per Tastenkürzel öffnet sich ein Fenster mit all deinen Wallpapern als Vorschau,
 sortiert nach Ordnern. Ein Klick, und das Bild ist dein Hintergrund. Die Bilder
@@ -15,7 +19,7 @@ Proton Drive: /Wallpapers/        ──rclone (alle 15 min)──►   ~/Bilder
 ## Funktionen
 
 - Dunkles, modernes Design: abgerundete Vorschaukarten, Markierung fürs aktive Wallpaper, Favoriten-Stern
-- Raster passt sich der Fenstergröße an, Vorschaubilder werden in `~/.cache/wallpaper-picker` zwischengespeichert
+- Raster passt sich der Fenstergröße an, Vorschaubilder werden in `~/.cache/plasma-wallpicker` zwischengespeichert
 - Seitenleiste: **Alle**, **★ Favoriten**, **Zuletzt benutzt** und jeder Unterordner
   (auch verschachtelt). Ordner in Proton Drive = Kategorien.
 - Suche, Sortierung (Name / Neueste / Zufällig), Knopf „Zufällig setzen“
@@ -30,8 +34,8 @@ Tasten im Fenster: `Strg+F` Suchen · `Strg+D` Favorit · `Strg+R` Zufällig · 
 **Ausführliche Schritt-für-Schritt-Anleitung inkl. Proton-Drive-Verbindung: [DEPLOY.md](DEPLOY.md)**
 
 ```bash
-git clone https://github.com/VestingDart/wallpaper.git
-cd wallpaper
+git clone https://github.com/VestingDart/plasma-wallpicker.git
+cd plasma-wallpicker
 ./install.sh
 ```
 
@@ -56,11 +60,11 @@ Lege in Proton Drive einen Ordner `Wallpapers` an (Unterordner nach Lust und Lau
 dann:
 
 ```bash
-systemctl --user enable --now wallpaper-sync.timer
+systemctl --user enable --now plasma-wallpicker-sync.timer
 ```
 
 ```bash
-wallpaper-picker --sync
+plasma-wallpicker --sync
 ```
 
 > Der Sync läuft **nur von Proton Drive zum PC** (Spiegel). Was du in Proton Drive löschst,
@@ -70,13 +74,13 @@ wallpaper-picker --sync
 ## Weitere Aufrufe
 
 ```bash
-wallpaper-picker --random   # zufälliges Wallpaper ohne Fenster (z. B. für ein zweites Kürzel)
-wallpaper-picker --sync     # sofort synchronisieren
+plasma-wallpicker --random   # zufälliges Wallpaper ohne Fenster (z. B. für ein zweites Kürzel)
+plasma-wallpicker --sync     # sofort synchronisieren
 ```
 
 ## Einstellungen
 
-`~/.config/wallpaper-picker/config.json`:
+`~/.config/plasma-wallpicker/config.json`:
 
 | Schlüssel           | Bedeutung                                   |
 |---------------------|---------------------------------------------|

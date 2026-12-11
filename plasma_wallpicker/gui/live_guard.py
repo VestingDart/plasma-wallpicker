@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import QMessageBox, QWidget
 
-from ..config import broken_scenes, save_config, unblock_scene
+from ..config import broken_scenes, unblock_scene
 from ..i18n import _
 from ..library import Entry
 from ..wallpaper_engine import blocked_message, is_live
@@ -24,21 +24,10 @@ def is_blocked(path: str, blocked: set[str] | None = None) -> bool:
 
 
 def may_apply(parent: QWidget, cfg: dict, path: str, entry: Entry | None) -> bool:
-    """Asks before a live wallpaper is set: never a blocked one; before the first scene a
-    one-time hint that scenes can crash Plasma."""
+    """Never sets a blocked live wallpaper (it crashed Plasma before)."""
     if is_blocked(path):
         QMessageBox.warning(parent, _("Blocked"), blocked_message())
         return False
-    if entry is not None and entry.kind == "scene" and not cfg.get("scene_hint_shown"):
-        answer = QMessageBox.question(
-            parent, _("Scene wallpaper"),
-            _("Scenes are only partly supported by the KDE plugin and can make Plasma (desktop "
-              "and taskbar) crash. Video wallpapers are safer.\n\nIf Plasma crashes, the previous "
-              "wallpaper comes back by itself and the scene gets blocked.\n\nSet it anyway?"),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-        cfg["scene_hint_shown"] = True
-        save_config(cfg)
-        return answer == QMessageBox.StandardButton.Yes
     return True
 
 

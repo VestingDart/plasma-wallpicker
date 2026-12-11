@@ -107,8 +107,6 @@ wieder abstürzen: schwarzer Bildschirm, keine Taskleiste. Der Picker schützt d
 - Beim Anmelden prüft ein kleiner Autostart-Eintrag (`plasma-wallpicker --guard`), dass kein
   gesperrtes Wallpaper mehr gesetzt ist, und bricht eine Absturzschleife ab, bei der systemd
   aufgegeben hat.
-- Wenn du zum ersten Mal eine Szene wählst, kommt einmalig ein Hinweis: Szenen werden vom Plugin
-  nur teilweise unterstützt, Video-Wallpaper sind sicherer.
 
 Die Liste steht als `broken_scenes` in `config.json`.
 

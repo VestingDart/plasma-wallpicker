@@ -40,7 +40,6 @@ def default_config() -> dict:
         "wallpaper_engine": True,      # also show Wallpaper Engine wallpapers from Steam
         # Wallpaper Engine scenes that crashed Plasma: never set again (Workshop ids)
         "broken_scenes": list(KNOWN_BROKEN),
-        "scene_hint_shown": False,     # the one-time "scenes can crash Plasma" hint
     }
 
 

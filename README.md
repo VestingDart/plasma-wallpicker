@@ -105,8 +105,6 @@ restart: black screen, no taskbar. The picker guards against that:
   you want to try it again (for example after a plugin update).
 - At login a small autostart entry (`plasma-wallpicker --guard`) checks that no blocked
   wallpaper is still set, and repairs a crash loop that systemd gave up on.
-- The first time you pick a scene you get a one-time hint: scenes are only partly supported by
-  the plugin; video wallpapers are safer.
 
 The list is `broken_scenes` in `config.json`.
 

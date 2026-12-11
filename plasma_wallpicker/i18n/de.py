@@ -266,11 +266,6 @@ DE = {
     "Plasma crashed while starting this live wallpaper. The previous wallpaper comes back by itself in a few seconds, and this one gets blocked.":
         "Plasma ist beim Starten dieses Live-Wallpapers abgestürzt. Das vorherige Wallpaper kommt in "
         "ein paar Sekunden von selbst zurück, und dieses wird gesperrt.",
-    "Scene wallpaper": "Szenen-Wallpaper",
-    "Scenes are only partly supported by the KDE plugin and can make Plasma (desktop and taskbar) crash. Video wallpapers are safer.\n\nIf Plasma crashes, the previous wallpaper comes back by itself and the scene gets blocked.\n\nSet it anyway?":
-        "Szenen werden vom KDE-Plugin nur teilweise unterstützt und können Plasma (Desktop und "
-        "Taskleiste) abstürzen lassen. Video-Wallpaper sind sicherer.\n\nStürzt Plasma ab, kommt "
-        "das vorherige Wallpaper von selbst zurück und die Szene wird gesperrt.\n\nTrotzdem setzen?",
     "This live wallpaper crashed Plasma before, so it is blocked.\nRight-click it and choose “Unblock” if you want to try it again.":
         "Dieses Live-Wallpaper hat Plasma schon einmal abstürzen lassen und ist deshalb gesperrt.\n"
         "Rechtsklick → „Freigeben“, wenn du es noch einmal versuchen willst.",

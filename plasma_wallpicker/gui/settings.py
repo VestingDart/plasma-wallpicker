@@ -153,21 +153,22 @@ class SettingsDialog(QDialog):
         self.update_type(self.remote.currentText())
 
     def add_hidden_row(self, layout):
-        """Live wallpapers that crashed Plasma are hidden: say how many, offer to show them."""
+        """Live wallpapers that crashed Plasma are blocked: say how many, offer to unblock them."""
         installed = {w.workshop_id for w in find_wallpapers()} if steam_libraries() else set()
         hidden = installed & broken_scenes()
         if not hidden:
             return
         row = QHBoxLayout()
-        label = QLabel(_("{n} hidden because they crash Plasma.").format(n=len(hidden)),
+        label = QLabel(_("{n} blocked because they crash Plasma.").format(n=len(hidden)),
                        objectName="muted")
-        btn = QPushButton(_("Show again"))
-        btn.setToolTip(_("They will most likely crash Plasma again. If so, the previous "
-                         "wallpaper comes back by itself and they are hidden again."))
+        btn = QPushButton(_("Unblock all"))
+        btn.setToolTip(_("They go back to their folders. They will most likely crash Plasma "
+                         "again; then the previous wallpaper comes back by itself and they are "
+                         "blocked again."))
 
         def show_again():
             unblock_scenes(self.cfg, hidden)
-            label.setText(_("They are shown again."))
+            label.setText(_("Unblocked – back in their folders."))
             btn.hide()
         btn.clicked.connect(show_again)
         row.addWidget(label)

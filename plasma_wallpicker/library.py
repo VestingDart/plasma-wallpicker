@@ -15,6 +15,9 @@ class Entry:
     folder: str  # relative to the wallpaper folder, "" = top level
     mtime: float
     kind: str = "image"  # "image", or for Wallpaper Engine: "video", "scene", "web"
+    # live wallpaper that crashed Plasma: shown in its own section (BROKEN), never set. Its own
+    # folder stays remembered in ``folder``, so it goes back there once it is unblocked.
+    broken: bool = False
 
     @property
     def live(self) -> bool:
@@ -42,6 +45,7 @@ def scan(root: Path) -> list[Entry]:
 
 
 WE_FOLDER = "Wallpaper Engine"
+BROKEN = "__broken__"  # view key of the "Crashes Plasma" section
 
 
 # Steam owns the Wallpaper Engine files, so they are never moved on disk. Their folders are
@@ -123,21 +127,19 @@ def rename_live_folder(state: dict, old: str, new: str) -> int:
 
 
 def scan_live(state: dict | None = None) -> list[Entry]:
-    """Wallpaper Engine wallpapers that Steam has downloaded, without the ones that crashed
-    Plasma (blocked: they are hidden, see Settings → Wallpaper Engine)."""
+    """Wallpaper Engine wallpapers that Steam has downloaded. Those that crashed Plasma are
+    marked broken; they keep their folder, so unblocking puts them back where they were."""
     from .config import broken_scenes
     from .wallpaper_engine import find_wallpapers
     blocked = broken_scenes()
     entries = []
     for item in find_wallpapers():
-        if item.workshop_id in blocked:
-            continue
         try:
             mtime = item.dir.stat().st_mtime
         except OSError:
             continue
         entries.append(Entry(str(item.dir), item.title, live_folder(state, str(item.dir)),
-                             mtime, item.type))
+                             mtime, item.type, item.workshop_id in blocked))
     return entries
 
 

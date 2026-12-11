@@ -114,18 +114,31 @@ class BlockListTest(Sandbox):
         config.unblock_scenes(window_cfg)  # all
         self.assertEqual(config.broken_scenes(), set())
 
-    def test_blocked_wallpapers_are_hidden_from_the_list(self):
+    def test_crashed_wallpaper_waits_aside_and_goes_back_to_its_folder(self):
         from plasma_wallpicker import library
         lib = Path(self.tmp.name) / "Steam"
         ws = lib / "steamapps/workshop/content/431960"
         for wid in ("555", "666"):
             (ws / wid).mkdir(parents=True)
             (ws / wid / "project.json").write_text(json.dumps({"type": "scene", "file": "s.pkg"}))
-        config.block_scene("555")
-        with mock.patch.object(we, "STEAM_ROOTS", [lib]):
-            ids = {Path(e.path).name for e in library.scan_live({})}
-        self.assertEqual(ids, {"666"})
+        state = {"live_folders": {"555": "Berge", "666": "Berge"}}
 
+        def scan():
+            with mock.patch.object(we, "STEAM_ROOTS", [lib]):
+                return {Path(e.path).name: e for e in library.scan_live(state)}
+
+        config.block_scene("555")
+        es = scan()
+        self.assertTrue(es["555"].broken)
+        self.assertFalse(es["666"].broken)
+        # the old place is kept while it is blocked ...
+        self.assertEqual(es["555"].folder, "Wallpaper Engine/Berge")
+        self.assertEqual(state["live_folders"]["555"], "Berge")
+        # ... so unblocking puts it right back there
+        config.unblock_scenes(config.load_config(), {"555"})
+        es = scan()
+        self.assertFalse(es["555"].broken)
+        self.assertEqual(es["555"].folder, "Wallpaper Engine/Berge")
 
 class RollbackTest(Sandbox):
     def test_crash_restores_the_previous_wallpaper_blocks_and_notifies(self):

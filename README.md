@@ -100,9 +100,11 @@ restart: black screen, no taskbar. The picker guards against that:
 - Before setting a live wallpaper it saves how every desktop looks, then watches Plasma for
   15 seconds. If Plasma crashes, it puts the previous wallpaper back (while Plasma is stopped),
   restarts Plasma and shows a notification.
-- The wallpaper is then **blocked and hidden**: it no longer shows up in the picker and is never
-  set again, not by **Random**, not by `--random`. **⚙ Settings → Wallpaper Engine** says how
-  many are hidden; **Show again** brings them back (for example after a plugin update).
+- The wallpaper is then **blocked**: it gets a red **⚠ CRASHES PLASMA** badge and moves to its
+  own section **Wallpaper Engine → ⚠ Crashes Plasma** (grid and switcher). It is never set again,
+  not by a click, not by **Random**, not by `--random`. Its folder is remembered (the card still
+  shows it): right-click → **Unblock …** puts it right back there, for example after a plugin
+  update. **⚙ Settings → Wallpaper Engine → Unblock all** does it for all of them.
 - At login a small autostart entry (`plasma-wallpicker --guard`) checks that no blocked
   wallpaper is still set, and repairs a crash loop that systemd gave up on.
 
@@ -205,7 +207,7 @@ plasma_wallpicker/
     ├── quality.py           warning for low-resolution images
     ├── workshop.py          Workshop search window
     ├── live_folders.py      folders for Wallpaper Engine wallpapers
-    ├── live_guard.py        blocked live wallpapers are never set
+    ├── live_guard.py        blocked live wallpapers: badge, never set, unblock
     ├── screens.py           finds the screen you are on (for the switcher)
     ├── welcome.py           first start dialog
     ├── settings.py          settings dialog

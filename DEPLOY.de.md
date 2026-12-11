@@ -333,8 +333,9 @@ sein Bild.
 
 **Lässt ein Live-Wallpaper Plasma abstürzen** (schwarzer Bildschirm, Taskleiste weg; passiert bei
 manchen *Szenen*), stellt der Picker innerhalb von etwa 15 Sekunden von selbst das vorherige
-Wallpaper zurück, startet Plasma neu und blendet dieses Wallpaper aus. Es wird nie wieder
-gesetzt; **⚙ Einstellungen → Wallpaper Engine → Wieder anzeigen** holt ausgeblendete zurück. Beim Anmelden sorgt ein Autostart-Eintrag dafür, dass kein gesperrtes Wallpaper mehr
+Wallpaper zurück, startet Plasma neu und sperrt dieses Wallpaper: rotes **⚠ LÄSST PLASMA
+ABSTÜRZEN**, verschoben nach **Wallpaper Engine → ⚠ Lässt Plasma abstürzen**, nie wieder gesetzt.
+Sein Ordner bleibt gespeichert: Rechtsklick → **Freigeben …** legt es dorthin zurück. Beim Anmelden sorgt ein Autostart-Eintrag dafür, dass kein gesperrtes Wallpaper mehr
 gesetzt ist. Video-Wallpaper sind die sicherere Wahl.
 
 ---
@@ -354,7 +355,7 @@ Einstellungen, Favoriten und rclone-Verbindungen bleiben erhalten.
 | Problem | Lösung |
 |---|---|
 | Tastenkürzel reagiert nicht | `./install.sh` nochmal in deiner Plasma-Sitzung ausführen (es setzt das Kürzel in der laufenden Sitzung und meldet „Shortcut active“). Sonst: Systemeinstellungen → Tastatur → Kurzbefehle → nach „Wallpaper-Wechsler“ suchen und das Kürzel dort setzen. Achte darauf, dass „Plasma Wallpicker“ nicht auch Meta+Alt+W hat |
-| „Cannot find 'org.kde.PlasmaShell.evaluateScript'“ oder die Taskleiste ist weg | plasmashell (Desktop und Taskleiste) ist abgestürzt, meist im Wallpaper-Engine-Plugin. Der Picker wartet jetzt, bis es neu gestartet ist. Bleibt die Taskleiste weg: mit Strg+Alt+T ein Terminal öffnen (oder Alt+Leertaste → „Desktop und Taskleiste reparieren“) und `plasma-wallpicker --rescue` ausführen. Das stellt auf dein letztes Bild zurück und startet Plasma neu. Normalerweise macht das der Absturzschutz innerhalb von ~15 s von selbst und sperrt das schuldige Wallpaper; nach einem Neustart erledigt es die Prüfung beim Anmelden. Ein gesperrtes Wallpaper wird ausgeblendet und nie wieder gesetzt. Absturz-Details: `coredumpctl list plasmashell` |
+| „Cannot find 'org.kde.PlasmaShell.evaluateScript'“ oder die Taskleiste ist weg | plasmashell (Desktop und Taskleiste) ist abgestürzt, meist im Wallpaper-Engine-Plugin. Der Picker wartet jetzt, bis es neu gestartet ist. Bleibt die Taskleiste weg: mit Strg+Alt+T ein Terminal öffnen (oder Alt+Leertaste → „Desktop und Taskleiste reparieren“) und `plasma-wallpicker --rescue` ausführen. Das stellt auf dein letztes Bild zurück und startet Plasma neu. Normalerweise macht das der Absturzschutz innerhalb von ~15 s von selbst und sperrt das schuldige Wallpaper; nach einem Neustart erledigt es die Prüfung beim Anmelden. Ein gesperrtes Wallpaper liegt unter **⚠ Lässt Plasma abstürzen** und wird nie wieder gesetzt. Absturz-Details: `coredumpctl list plasmashell` |
 | Kürzel ist schon belegt | `SHORTCUT="Meta+Shift+W" ./install.sh` oder in den Systemeinstellungen ändern |
 | Willkommensfenster nochmal sehen | In `~/.config/plasma-wallpicker/config.json` `"setup_done": false` setzen |
 | Remote fehlt in den Einstellungen | Erst `rclone config` ausführen, dann die Einstellungen neu öffnen |

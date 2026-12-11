@@ -24,13 +24,13 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QFrame, QGraphicsBlurEf
 
 from ..config import STATE_FILE, broken_scenes, load_state, save_config, save_json
 from ..i18n import _
-from ..library import WE_FOLDER, Entry, scan_all, watch_dirs
+from ..library import BROKEN, WE_FOLDER, Entry, scan_all, watch_dirs
 from ..wallpaper import apply_wallpaper, remember_applied
 from ..wallpaper_engine import is_live
 from .theme import ACCENT, BG, rounded
 from ..guard import WATCH_SECONDS
 from .live_folders import folder_menu
-from .live_guard import is_blocked, may_apply
+from .live_guard import ask_unblock, blocked_badge, broken_label, is_blocked, may_apply
 from .quality import low_resolution_note
 from .screens import current_screen
 from .thumbnails import ThumbJob, ThumbSignals
@@ -310,19 +310,29 @@ class Carousel(QWidget):
         live = sorted({"/".join(e.folder.split("/")[:2]) for e in self.all_entries
                        if e.folder.startswith(WE_FOLDER + "/")}, key=str.lower)
         tops = [f for f in tops if f != WE_FOLDER] + ([WE_FOLDER] if WE_FOLDER in tops else []) + live
+        if any(e.broken for e in self.all_entries):
+            tops.append(BROKEN)
         for f in tops:
-            label = (f or _("Top level")).replace("/", "  ›  ")
+            label = self.folder_title(f)
             n = sum(1 for e in self.all_entries if self.in_folder(e, f))
             self.folder_menu.addAction(f"{label}   {n}", lambda k=f: self.set_filter(k))
         self.btn_folder.setEnabled(bool(tops))
-        if not self.filter.startswith("__") and self.filter not in tops:
+        if (not self.filter.startswith("__") or self.filter == BROKEN) and self.filter not in tops:
             self.filter = "__all__"
         self.sync_tabs()
 
     @staticmethod
+    def folder_title(key: str) -> str:
+        if key == BROKEN:
+            return "⚠  " + broken_label()
+        return (key or _("Top level")).replace("/", "  ›  ")
+
+    @staticmethod
     def in_folder(e: Entry, key: str) -> bool:
+        if key == BROKEN:  # crashed Plasma: they wait here, not in their folder
+            return e.broken
         if key.startswith(WE_FOLDER):  # "Wallpaper Engine" or one of your folders in it
-            return e.folder == key or e.folder.startswith(key + "/")
+            return not e.broken and (e.folder == key or e.folder.startswith(key + "/"))
         return e.folder.split("/")[0] == key
 
     def show_folder_menu(self):
@@ -335,7 +345,7 @@ class Carousel(QWidget):
             self.btn_folder.setText(_("Folder") + "  ▾")
         else:
             self.btn_folder.setChecked(True)
-            self.btn_folder.setText((self.filter or _("Top level")) + "  ▾")
+            self.btn_folder.setText(self.folder_title(self.filter) + "  ▾")
         self.relayout_bottom()
 
     def relayout_bottom(self):
@@ -476,8 +486,9 @@ class Carousel(QWidget):
         self.name.setText(QFontMetrics(self.name.font()).elidedText(
             e.name, Qt.TextElideMode.ElideRight, 260))
         if e.live:
-            self.meta.setText("  ·  ".join(["●  " + _("Live"), e.kind.capitalize(), e.folder]))
-            self.meta.setStyleSheet("")
+            self.meta.setText("  ·  ".join((["⚠  " + broken_label()] if e.broken else []) +
+                                           ["●  " + _("Live"), e.kind.capitalize(), e.folder]))
+            self.meta.setStyleSheet("color: #f87171;" if e.broken else "")
             parts = None
         else:
             parts = [e.folder or _("Top level")]
@@ -595,11 +606,11 @@ class Carousel(QWidget):
         bf.setWeight(QFont.Weight.Bold)
         p.setFont(bf)
         if e.live:
-            badge = "●  " + _("LIVE")
+            badge, color = blocked_badge() if e.broken else ("●  " + _("LIVE"), "#f87171")
             bw = QFontMetrics(bf).horizontalAdvance(badge) + 20
             br = QRectF(cx - w / 2 - k + 12, cy + h / 2 - 34, bw, 22)
-            p.fillPath(rounded(br, 11), QColor(0, 0, 0, 160))
-            p.setPen(QColor("#f87171"))
+            p.fillPath(rounded(br, 11), QColor(color) if e.broken else QColor(0, 0, 0, 160))
+            p.setPen(QColor("#ffffff") if e.broken else QColor(color))
             p.drawText(br, Qt.AlignmentFlag.AlignCenter, badge)
         if is_current:
             badge = _("● ACTIVE")
@@ -749,13 +760,18 @@ class Carousel(QWidget):
             QTimer.singleShot(450, self.close)  # long enough to see the confirmation
 
     def recheck_blocked(self):
-        """The crash guard runs in its own process: hide what it blocked, show what it put back."""
+        """The crash guard runs in its own process: show what it blocked or put back."""
         self.blocked = broken_scenes()
         self.state["current"] = load_state().get("current", self.state.get("current", ""))
-        if any(is_blocked(e.path, self.blocked) for e in self.all_entries):
-            self.reload(keep=self.state["current"])
+        if any(e.broken != is_blocked(e.path, self.blocked) for e in self.all_entries if e.live):
+            self.reload(keep=self.current_path())
         self.update_info()
         self.update()
+
+    def unblock(self, paths: list[str]):
+        if ask_unblock(self, self.cfg, paths):
+            self.recheck_blocked()
+            self.show_toast(_("✓  Unblocked – back in its folder"))
 
     def apply_random(self):
         choices = [i for i, e in enumerate(self.entries) if e.path != self.state.get("current")
@@ -781,6 +797,9 @@ class Carousel(QWidget):
     def context_menu(self, i: int):
         path = self.entries[i].path
         m = QMenu(self)
+        if self.entries[i].broken:
+            m.addAction("⚠  " + _("Unblock …"), lambda: self.unblock([path]))
+            m.addSeparator()
         m.addAction(_("Set as wallpaper"), lambda: self.apply_current(False))
         m.addAction(_("Set as wallpaper + lock screen"), lambda: self.apply_current(True))
         fav = path in self.state.get("favorites", [])

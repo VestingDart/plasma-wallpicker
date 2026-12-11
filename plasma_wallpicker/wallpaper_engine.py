@@ -155,8 +155,9 @@ def plasma_script(item: LiveWallpaper) -> str:
 
 
 def blocked_message() -> str:
-    return _("This live wallpaper crashed Plasma before, so it is blocked and hidden.\n"
-             "Settings → Wallpaper Engine → “Show again” brings it back.")
+    return _("This live wallpaper crashed Plasma before, so it is blocked. It waits in "
+             "Wallpaper Engine → “Crashes Plasma”.\nRight-click → “Unblock …” puts it back into "
+             "its folder, if you want to try it again.")
 
 
 def apply_live(path: str) -> str | None:

@@ -16,17 +16,17 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QFrame,
 
 from ..config import STATE_FILE, broken_scenes, load_state, save_config, save_json
 from ..i18n import _
-from ..library import WE_FOLDER, Entry, live_folder, live_folder_names, live_sub, scan_all, watch_dirs
+from ..library import BROKEN, WE_FOLDER, Entry, live_folder, live_folder_names, live_sub, scan_all, watch_dirs
 from ..sync import describe_rclone_error, is_cloud, rclone_cmd, set_sync_timer, source_label
 from ..wallpaper import apply_wallpaper, remember_applied
 from ..wallpaper_engine import is_live
 from ..guard import WATCH_SECONDS
 from .instance import restart_app
-from .live_guard import is_blocked, may_apply
+from .live_guard import ask_unblock, blocked_badge, broken_label, is_blocked, may_apply
 from .live_folders import (MIME, create_folder, dissolve_folder, folder_menu, move_live,
                            rename_folder)
 from .quality import image_size, low_resolution_note
-from .roles import (ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_DROP, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
+from .roles import (ROLE_BADGE, ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_DROP, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
                     ROLE_HEADER, ROLE_NAME, ROLE_PATH, ROLE_PIX)
 from .settings import SettingsDialog
 from .theme import BORDER
@@ -386,12 +386,15 @@ class Picker(QMainWindow):
             own: dict[str, int] = {}
             for e in self.entries:
                 if e.live:
-                    own[e.folder] = own.get(e.folder, 0) + 1
+                    k = BROKEN if e.broken else e.folder
+                    own[k] = own.get(k, 0) + 1
             add(_("Unsorted"), WE_FOLDER, own.get(WE_FOLDER, 0), "●")
             for sub in live_folder_names(self.state, self.entries):
                 k = f"{WE_FOLDER}/{sub}"
                 depth = sub.count("/")
                 add(sub.split("/")[-1], k, own.get(k, 0), "▢" if depth == 0 else "›", depth)
+            if own.get(BROKEN):  # crashed Plasma: waiting here, their own folder is remembered
+                add(broken_label(), BROKEN, own[BROKEN], "⚠")
             add(_("New folder …"), "__newlive__", None, "＋")
         self.update_counts()
 
@@ -421,8 +424,11 @@ class Picker(QMainWindow):
             es = [by_path[p] for p in self.state.get("recent", []) if p in by_path]
         elif key == "":
             es = [e for e in self.entries if e.folder == ""]
+        elif key == BROKEN:
+            es = [e for e in self.entries if e.broken]
         elif key == WE_FOLDER or key.startswith(WE_FOLDER + "/"):
-            es = [e for e in self.entries if e.folder == key]  # only its own, see build_categories
+            # only its own, see build_categories; broken ones wait in their own section
+            es = [e for e in self.entries if e.folder == key and not e.broken]
         else:
             es = [e for e in self.entries if e.folder == key or e.folder.startswith(key + "/")]
 
@@ -444,6 +450,7 @@ class Picker(QMainWindow):
     def style_item(self, it: QListWidgetItem, e: Entry):
         it.setData(ROLE_FAV, e.path in self.state.get("favorites", []))
         it.setData(ROLE_CUR, e.path == self.state.get("current"))
+        it.setData(ROLE_BADGE, blocked_badge() if e.broken else None)
 
     def update_header(self, n: int):
         key = self.current_key()
@@ -583,7 +590,8 @@ class Picker(QMainWindow):
         return super().eventFilter(obj, ev)
 
     def drop_on(self, key: str, label: str, paths: list[str]):
-        live = [p for p in paths if (e := self.entry(p)) and e.live]
+        # broken ones keep the folder they go back to when unblocked
+        live = [p for p in paths if (e := self.entry(p)) and e.live and not (e.broken and key != "__fav__")]
         if not live:
             return
         if key == "__fav__":
@@ -617,6 +625,12 @@ class Picker(QMainWindow):
         if it is None or it.data(ROLE_HEADER):
             return
         key = it.data(ROLE_PATH)
+        if key == BROKEN:
+            m = QMenu(self)
+            m.addAction("⚠  " + _("Unblock all …"),
+                        lambda: self.unblock([e.path for e in self.entries if e.broken]))
+            m.exec(self.cats.viewport().mapToGlobal(pos))
+            return
         if key in (WE_FOLDER, "__newlive__"):
             m = QMenu(self)
             m.addAction("＋  " + _("New folder …"), lambda: self.new_live_folder())
@@ -634,15 +648,20 @@ class Picker(QMainWindow):
         m.exec(self.cats.viewport().mapToGlobal(pos))
 
     def recheck_blocked(self):
-        """The crash guard runs in its own process: hide what it blocked, show what it put back."""
+        """The crash guard runs in its own process: show what it blocked or put back."""
         self.blocked = broken_scenes()
         self.state["current"] = load_state().get("current", self.state.get("current", ""))
-        if any(is_blocked(e.path, self.blocked) for e in self.entries):
+        if any(e.broken != is_blocked(e.path, self.blocked) for e in self.entries if e.live):
             self.rescan()
         else:
             for p, it in self.items.items():
                 if e := self.entry(p):
                     self.style_item(it, e)
+
+    def unblock(self, paths: list[str]):
+        if paths and ask_unblock(self, self.cfg, paths):
+            self.recheck_blocked()
+            self.msg(_("✓  Unblocked – back in its folder"))
 
     def apply(self, path: str, lockscreen: bool | None = None):
         if is_live(path) and not may_apply(self, path):
@@ -708,6 +727,10 @@ class Picker(QMainWindow):
             self.grid.setCurrentItem(it)
         selected = [i.data(ROLE_PATH) for i in self.grid.selectedItems()] or [path]
         m = QMenu(self)
+        broken = [p for p in selected if (e := self.entry(p)) and e.broken]
+        if broken:
+            m.addAction("⚠  " + _("Unblock …"), lambda: self.unblock(broken))
+            m.addSeparator()
         m.addAction(_("Set as wallpaper"), lambda: self.apply(path, False))
         m.addAction(_("Set as wallpaper + lock screen"), lambda: self.apply(path, True))
         fav = path in self.state.get("favorites", [])

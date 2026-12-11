@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QHBoxLayout,
                              QLineEdit, QListView, QListWidgetItem, QMenu, QPushButton,
                              QStackedWidget, QVBoxLayout, QWidget)
 
-from ..config import CONFIG_FILE, save_json
+from ..config import save_config
 from ..i18n import _
 from ..wallpaper_engine import find_wallpapers, plugin_installed
 from ..workshop import (API_KEY_URL, Page, WorkshopError, WorkshopItem, browse_page, human_count,
@@ -175,7 +175,7 @@ class WorkshopDialog(QDialog):
 
     def save_key(self):
         self.cfg["steam_api_key"] = self.key.text().strip()
-        save_json(CONFIG_FILE, self.cfg)
+        save_config(self.cfg)
         if self.cfg["steam_api_key"]:
             self.pages.setCurrentIndex(1)
             self.new_search()

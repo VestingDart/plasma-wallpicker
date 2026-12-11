@@ -42,7 +42,8 @@ def folder_menu(parent: QWidget, state: dict, entries: list[Entry], paths: list[
                 on_done: Callable[[], None]) -> QMenu | None:
     """Submenu "Move to folder" for the live wallpapers among paths (None if there are none)."""
     by_path = {e.path: e for e in entries}
-    live = [p for p in paths if p in by_path and by_path[p].live]
+    # broken ones keep the folder they go back to when unblocked
+    live = [p for p in paths if p in by_path and by_path[p].live and not by_path[p].broken]
     if not live:
         return None
     current = {live_sub(by_path[p].folder) for p in live}

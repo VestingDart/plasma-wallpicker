@@ -154,14 +154,33 @@ def plasma_script(item: LiveWallpaper) -> str:
             f" {writes} }}")
 
 
+def blocked_message() -> str:
+    return _("This live wallpaper crashed Plasma before, so it is blocked. It waits in "
+             "Wallpaper Engine → “Crashes Plasma”.\nRight-click → “Unblock …” puts it back into "
+             "its folder, if you want to try it again.")
+
+
 def apply_live(path: str) -> str | None:
-    """Sets a Wallpaper Engine wallpaper. Returns an error message or None."""
+    """Sets a Wallpaper Engine wallpaper. Returns an error message or None.
+
+    Never sets a blocked one. For the others the crash guard (guard.py) remembers the previous
+    wallpaper and watches plasmashell for a few seconds; if it crashes, it goes back."""
     folder = Path(path)
     item = read_project(folder, library_of(folder))
     if item is None:
         return _("This Wallpaper Engine wallpaper cannot be played (only video, scene and web).")
+    from .config import broken_scenes
+    if item.workshop_id in broken_scenes():
+        return blocked_message()
     if not plugin_installed():
         return _("The KDE plugin for Wallpaper Engine is not installed.\n"
                  "Install “wallpaper-engine-kde-plugin” (AUR) and log out and back in.")
-    from .plasma import evaluate
-    return evaluate(plasma_script(item))
+    from . import guard, plasma
+    guard.prepare(path)
+    pid = plasma.plasmashell_pid()
+    error = plasma.evaluate(plasma_script(item), retry=False)
+    guard.spawn_watch(path, pid)
+    if error == plasma.not_running_message():
+        return _("Plasma crashed while starting this live wallpaper. The previous wallpaper "
+                 "comes back by itself in a few seconds, and this one gets blocked.")
+    return error

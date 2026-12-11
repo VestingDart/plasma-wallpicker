@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, 
                              QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                              QVBoxLayout)
 
-from ..config import CONFIG_FILE, save_json
+from ..config import broken_scenes, save_config, unblock_scenes
 from ..i18n import _
 from ..library import EXTS
 from ..sync import PROVIDERS, describe_rclone_error, is_cloud, list_remotes, set_sync_timer, split_remote
@@ -119,6 +119,7 @@ class SettingsDialog(QDialog):
         we_status.setWordWrap(True)
         we_status.setTextFormat(Qt.TextFormat.RichText)
         we_row.addWidget(we_status)
+        self.add_hidden_row(we_row)
         form.addRow("Wallpaper Engine", we_row)
         form.addRow(_("Source"), self.source)
         form.addRow(_("Local folder"), frow)
@@ -150,6 +151,30 @@ class SettingsDialog(QDialog):
         self.source.currentIndexChanged.connect(self.update_visibility)
         self.update_visibility()
         self.update_type(self.remote.currentText())
+
+    def add_hidden_row(self, layout):
+        """Live wallpapers that crashed Plasma are blocked: say how many, offer to unblock them."""
+        installed = {w.workshop_id for w in find_wallpapers()} if steam_libraries() else set()
+        hidden = installed & broken_scenes()
+        if not hidden:
+            return
+        row = QHBoxLayout()
+        label = QLabel(_("{n} blocked because they crash Plasma.").format(n=len(hidden)),
+                       objectName="muted")
+        btn = QPushButton(_("Unblock all"))
+        btn.setToolTip(_("They go back to their folders. They will most likely crash Plasma "
+                         "again; then the previous wallpaper comes back by itself and they are "
+                         "blocked again."))
+
+        def show_again():
+            unblock_scenes(self.cfg, hidden)
+            label.setText(_("Unblocked – back in their folders."))
+            btn.hide()
+        btn.clicked.connect(show_again)
+        row.addWidget(label)
+        row.addWidget(btn)
+        row.addStretch(1)
+        layout.addLayout(row)
 
     def update_visibility(self, *_args):
         cloud = self.source.currentData() == "rclone"
@@ -222,6 +247,6 @@ class SettingsDialog(QDialog):
         if src == "rclone":
             self.cfg["rclone_remote"] = self.remote_spec()
             self.cfg["sync_mode"] = self.mode.currentData()
-        save_json(CONFIG_FILE, self.cfg)
+        save_config(self.cfg)
         set_sync_timer(is_cloud(self.cfg) and split_remote(self.cfg["rclone_remote"])[0] in self.remotes)
         self.accept()

@@ -6,7 +6,7 @@ from pathlib import Path
 from PyQt6.QtWidgets import (QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
                              QMessageBox, QPushButton, QStackedWidget, QVBoxLayout, QWidget)
 
-from ..config import CONFIG_FILE, save_json, xdg_pictures
+from ..config import save_config, xdg_pictures
 from ..i18n import LANGUAGES, _
 from .instance import restart_app
 from .widgets import Card
@@ -20,7 +20,7 @@ def language_combo(parent, cfg: dict, restart_on_change: bool = False) -> QCombo
     if restart_on_change:
         def changed(_i):
             cfg["language"] = combo.currentData()
-            save_json(CONFIG_FILE, cfg)
+            save_config(cfg)
             restart_app()
         combo.currentIndexChanged.connect(changed)
     return combo

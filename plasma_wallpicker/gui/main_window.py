@@ -321,7 +321,7 @@ class Picker(QMainWindow):
     # -- data --
     def rescan(self):
         root = Path(self.cfg["wallpaper_dir"])
-        self.entries = scan_all(self.cfg)
+        self.entries = scan_all(self.cfg, self.state)  # with state: live folders stay
         known = self.known()
         self.pixmaps = {p: i for p, i in self.pixmaps.items() if p in known}
         self.watch()

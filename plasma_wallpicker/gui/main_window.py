@@ -22,11 +22,11 @@ from ..wallpaper import apply_wallpaper, remember_applied
 from ..wallpaper_engine import is_live
 from ..guard import WATCH_SECONDS
 from .instance import restart_app
-from .live_guard import ask_unblock, blocked_badge, is_blocked, may_apply
+from .live_guard import is_blocked, may_apply
 from .live_folders import (MIME, create_folder, dissolve_folder, folder_menu, move_live,
                            rename_folder)
 from .quality import image_size, low_resolution_note
-from .roles import (ROLE_BADGE, ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_DROP, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
+from .roles import (ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_DROP, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
                     ROLE_HEADER, ROLE_NAME, ROLE_PATH, ROLE_PIX)
 from .settings import SettingsDialog
 from .theme import BORDER
@@ -444,7 +444,6 @@ class Picker(QMainWindow):
     def style_item(self, it: QListWidgetItem, e: Entry):
         it.setData(ROLE_FAV, e.path in self.state.get("favorites", []))
         it.setData(ROLE_CUR, e.path == self.state.get("current"))
-        it.setData(ROLE_BADGE, blocked_badge() if is_blocked(e.path, self.blocked) else None)
 
     def update_header(self, n: int):
         key = self.current_key()
@@ -455,7 +454,6 @@ class Picker(QMainWindow):
                               else "  ·  " + _("of {total}").format(total=len(self.entries))))
 
     def refresh_grid(self, *_args):
-        self.blocked = broken_scenes()
         es = self.visible_entries()
         key = self.current_key()
         self.update_header(len(es))
@@ -636,19 +634,18 @@ class Picker(QMainWindow):
         m.exec(self.cats.viewport().mapToGlobal(pos))
 
     def recheck_blocked(self):
-        """The crash guard runs in its own process: show what it blocked or put back."""
+        """The crash guard runs in its own process: hide what it blocked, show what it put back."""
         self.blocked = broken_scenes()
         self.state["current"] = load_state().get("current", self.state.get("current", ""))
-        for p, it in self.items.items():
-            if e := self.entry(p):
-                self.style_item(it, e)
-
-    def unblock(self, path: str):
-        if ask_unblock(self, self.cfg, path):
-            self.recheck_blocked()
+        if any(is_blocked(e.path, self.blocked) for e in self.entries):
+            self.rescan()
+        else:
+            for p, it in self.items.items():
+                if e := self.entry(p):
+                    self.style_item(it, e)
 
     def apply(self, path: str, lockscreen: bool | None = None):
-        if is_live(path) and not may_apply(self, self.cfg, path, self.entry(path)):
+        if is_live(path) and not may_apply(self, path):
             self.recheck_blocked()
             return
         if lockscreen is None:
@@ -711,9 +708,6 @@ class Picker(QMainWindow):
             self.grid.setCurrentItem(it)
         selected = [i.data(ROLE_PATH) for i in self.grid.selectedItems()] or [path]
         m = QMenu(self)
-        if is_blocked(path, self.blocked):
-            m.addAction("⚠  " + _("Unblock …"), lambda: self.unblock(path))
-            m.addSeparator()
         m.addAction(_("Set as wallpaper"), lambda: self.apply(path, False))
         m.addAction(_("Set as wallpaper + lock screen"), lambda: self.apply(path, True))
         fav = path in self.state.get("favorites", [])

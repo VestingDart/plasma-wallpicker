@@ -123,10 +123,15 @@ def rename_live_folder(state: dict, old: str, new: str) -> int:
 
 
 def scan_live(state: dict | None = None) -> list[Entry]:
-    """Wallpaper Engine wallpapers that Steam has downloaded."""
+    """Wallpaper Engine wallpapers that Steam has downloaded, without the ones that crashed
+    Plasma (blocked: they are hidden, see Settings → Wallpaper Engine)."""
+    from .config import broken_scenes
     from .wallpaper_engine import find_wallpapers
+    blocked = broken_scenes()
     entries = []
     for item in find_wallpapers():
+        if item.workshop_id in blocked:
+            continue
         try:
             mtime = item.dir.stat().st_mtime
         except OSError:

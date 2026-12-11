@@ -84,11 +84,11 @@ def block_scene(workshop_id: str) -> None:
     save_config(cfg)
 
 
-def unblock_scene(cfg: dict, workshop_id: str) -> None:
-    """Takes a scene off the list (in cfg and on disk)."""
+def unblock_scenes(cfg: dict, ids: set[str] | None = None) -> None:
+    """Takes scenes off the list (in cfg and on disk); None = all of them."""
     disk = load_config()
     for c in (cfg, disk):
-        c["broken_scenes"] = [i for i in c.get("broken_scenes", []) if i != workshop_id]
+        c["broken_scenes"] = [i for i in c.get("broken_scenes", []) if ids is not None and i not in ids]
     save_json(CONFIG_FILE, disk)
     save_config(cfg)
 

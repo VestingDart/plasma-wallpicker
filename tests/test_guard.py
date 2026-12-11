@@ -103,12 +103,28 @@ class BlockListTest(Sandbox):
         self.assertIn("555", config.broken_scenes())
         self.assertEqual(config.load_config()["language"], "de")
 
-    def test_unblock_removes_it_everywhere(self):
+    def test_show_again_removes_them_everywhere(self):
         config.block_scene("555")
+        config.block_scene("666")
         window_cfg = config.load_config()
-        config.unblock_scene(window_cfg, "555")
+        config.unblock_scenes(window_cfg, {"555"})
         self.assertNotIn("555", config.broken_scenes())
+        self.assertIn("666", config.broken_scenes())
         self.assertNotIn("555", window_cfg["broken_scenes"])
+        config.unblock_scenes(window_cfg)  # all
+        self.assertEqual(config.broken_scenes(), set())
+
+    def test_blocked_wallpapers_are_hidden_from_the_list(self):
+        from plasma_wallpicker import library
+        lib = Path(self.tmp.name) / "Steam"
+        ws = lib / "steamapps/workshop/content/431960"
+        for wid in ("555", "666"):
+            (ws / wid).mkdir(parents=True)
+            (ws / wid / "project.json").write_text(json.dumps({"type": "scene", "file": "s.pkg"}))
+        config.block_scene("555")
+        with mock.patch.object(we, "STEAM_ROOTS", [lib]):
+            ids = {Path(e.path).name for e in library.scan_live({})}
+        self.assertEqual(ids, {"666"})
 
 
 class RollbackTest(Sandbox):

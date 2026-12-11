@@ -101,9 +101,10 @@ wieder abstürzen: schwarzer Bildschirm, keine Taskleiste. Der Picker schützt d
 - Bevor er ein Live-Wallpaper setzt, merkt er sich, wie jeder Desktop aussieht, und beobachtet
   Plasma 15 Sekunden lang. Stürzt Plasma ab, stellt er das vorherige Wallpaper zurück (während
   Plasma gestoppt ist), startet Plasma neu und zeigt eine Benachrichtigung.
-- Das Wallpaper wird dann **gesperrt**: Es bekommt ein rotes **⚠ LÄSST PLASMA ABSTÜRZEN** und
-  wird nie wieder gesetzt, weder per Klick noch per **Zufall** noch mit `--random`. Rechtsklick →
-  **Freigeben …**, wenn du es noch einmal versuchen willst (z. B. nach einem Plugin-Update).
+- Das Wallpaper wird dann **gesperrt und ausgeblendet**: Es taucht im Picker nicht mehr auf und
+  wird nie wieder gesetzt, auch nicht per **Zufall** oder mit `--random`. **⚙ Einstellungen →
+  Wallpaper Engine** zeigt, wie viele ausgeblendet sind; **Wieder anzeigen** holt sie zurück
+  (z. B. nach einem Plugin-Update).
 - Beim Anmelden prüft ein kleiner Autostart-Eintrag (`plasma-wallpicker --guard`), dass kein
   gesperrtes Wallpaper mehr gesetzt ist, und bricht eine Absturzschleife ab, bei der systemd
   aufgegeben hat.
@@ -208,7 +209,7 @@ plasma_wallpicker/
     ├── quality.py           Warnung bei zu kleinen Bildern
     ├── workshop.py          Fenster für die Workshop-Suche
     ├── live_folders.py      Ordner für Wallpaper-Engine-Wallpaper
-    ├── live_guard.py        gesperrte Live-Wallpaper: Markierung, Szenen-Hinweis, Freigeben
+    ├── live_guard.py        gesperrte Live-Wallpaper werden nie gesetzt
     ├── screens.py           erkennt deinen aktuellen Bildschirm (für den Wechsler)
     ├── welcome.py           Dialog beim ersten Start
     ├── settings.py          Einstellungsdialog

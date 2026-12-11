@@ -93,6 +93,23 @@ stay where they are; the folders are only remembered in `state.json`.
    (The plugin's author is moving it to a new project, “waywallen”. Check its page if the
    AUR package is outdated.)
 
+**Crash protection:** some *scenes* make the KDE plugin crash, and with it plasmashell
+(desktop and taskbar). Because Plasma stores the wallpaper, it would crash again on every
+restart: black screen, no taskbar. The picker guards against that:
+
+- Before setting a live wallpaper it saves how every desktop looks, then watches Plasma for
+  15 seconds. If Plasma crashes, it puts the previous wallpaper back (while Plasma is stopped),
+  restarts Plasma and shows a notification.
+- The wallpaper is then **blocked**: it gets a red **⚠ CRASHES PLASMA** badge and is never set
+  again, not by a click, not by **Random**, not by `--random`. Right-click → **Unblock …** if
+  you want to try it again (for example after a plugin update).
+- At login a small autostart entry (`plasma-wallpicker --guard`) checks that no blocked
+  wallpaper is still set, and repairs a crash loop that systemd gave up on.
+- The first time you pick a scene you get a one-time hint: scenes are only partly supported by
+  the plugin; video wallpapers are safer.
+
+The list is `broken_scenes` in `config.json`.
+
 ⚙ **Settings → Wallpaper Engine** shows how many live wallpapers were found and whether the
 plugin is missing. You can also hide them there.
 
@@ -143,6 +160,7 @@ plasma-wallpicker --random   # set a random wallpaper without the window (e.g. f
 plasma-wallpicker --sync     # sync with the cloud storage right now
 plasma-wallpicker --shortcut       # what the shortcut runs (the switcher by default)
 plasma-wallpicker --rescue         # desktop/taskbar gone? back to an image, restart Plasma
+plasma-wallpicker --guard          # at login: remove a blocked live wallpaper (autostart runs it)
 plasma-wallpicker --view carousel  # open a specific view (grid or carousel)
 ```
 
@@ -162,6 +180,7 @@ The easiest way is **⚙ Settings** inside the picker. Everything is stored in
 | `also_lockscreen`   | always change the lock screen too |
 | `shortcut_view`     | what the shortcut opens: `carousel` (switcher, default) or `grid` (main window) |
 | `wallpaper_engine`  | `true` = also show Wallpaper Engine wallpapers from Steam |
+| `broken_scenes`     | Workshop ids of live wallpapers that crashed Plasma; never set again |
 | `steam_api_key`     | your Steam Web API key for the Workshop search (set in the Workshop window) |
 
 ## Project structure
@@ -174,6 +193,7 @@ plasma_wallpicker/
 ├── library.py               finding images in the folder
 ├── wallpaper.py             setting the wallpaper through Plasma
 ├── plasma.py                talks to plasmashell: waits while it restarts, --rescue
+├── guard.py                 crash guard: rollback after a crash, block list, --guard
 ├── sync.py                  rclone sync and the systemd timer
 ├── wallpaper_engine.py      Wallpaper Engine (Steam) support
 ├── workshop.py              Workshop search through the Steam Web API
@@ -187,6 +207,7 @@ plasma_wallpicker/
     ├── quality.py           warning for low-resolution images
     ├── workshop.py          Workshop search window
     ├── live_folders.py      folders for Wallpaper Engine wallpapers
+    ├── live_guard.py        blocked live wallpapers: badge, scene hint, unblock
     ├── screens.py           finds the screen you are on (for the switcher)
     ├── welcome.py           first start dialog
     ├── settings.py          settings dialog

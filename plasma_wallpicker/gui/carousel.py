@@ -22,13 +22,15 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QFrame, QGraphicsBlurEf
                              QGraphicsPixmapItem, QGraphicsScene, QHBoxLayout, QLabel,
                              QLineEdit, QMenu, QMessageBox, QPushButton, QWidget)
 
-from ..config import CONFIG_FILE, STATE_FILE, save_json
+from ..config import STATE_FILE, broken_scenes, load_state, save_config, save_json
 from ..i18n import _
 from ..library import WE_FOLDER, Entry, scan_all, watch_dirs
 from ..wallpaper import apply_wallpaper, remember_applied
 from ..wallpaper_engine import is_live
 from .theme import ACCENT, BG, rounded
+from ..guard import WATCH_SECONDS
 from .live_folders import folder_menu
+from .live_guard import ask_unblock, blocked_badge, is_blocked, may_apply
 from .quality import low_resolution_note
 from .screens import current_screen
 from .thumbnails import ThumbJob, ThumbSignals
@@ -106,6 +108,7 @@ class Carousel(QWidget):
     def __init__(self, cfg: dict, state: dict, views=None):
         super().__init__()
         self.cfg, self.state, self.views = cfg, state, views
+        self.blocked: set[str] = broken_scenes()  # live wallpapers that crashed Plasma
         self.setWindowTitle("Plasma Wallpicker")
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -269,6 +272,7 @@ class Carousel(QWidget):
     # --------------------------------------------------------------- data
     def open(self):
         """Rescans the folder and shows the carousel fullscreen."""
+        self.blocked = broken_scenes()
         self.reload(keep=self.state.get("current"))
         self.btn_lock.setChecked(self.cfg.get("also_lockscreen", False))
         screen = current_screen()
@@ -472,8 +476,10 @@ class Carousel(QWidget):
         self.name.setText(QFontMetrics(self.name.font()).elidedText(
             e.name, Qt.TextElideMode.ElideRight, 260))
         if e.live:
-            self.meta.setText("  ·  ".join(["●  " + _("Live"), e.kind.capitalize(), e.folder]))
-            self.meta.setStyleSheet("")
+            blocked = is_blocked(e.path, self.blocked)
+            self.meta.setText("  ·  ".join((["⚠  " + _("Blocked: crashed Plasma")] if blocked else []) +
+                                           ["●  " + _("Live"), e.kind.capitalize(), e.folder]))
+            self.meta.setStyleSheet("color: #f87171;" if blocked else "")
             parts = None
         else:
             parts = [e.folder or _("Top level")]
@@ -591,11 +597,12 @@ class Carousel(QWidget):
         bf.setWeight(QFont.Weight.Bold)
         p.setFont(bf)
         if e.live:
-            badge = "●  " + _("LIVE")
+            blocked = is_blocked(e.path, self.blocked)
+            badge, color = blocked_badge() if blocked else ("●  " + _("LIVE"), "#f87171")
             bw = QFontMetrics(bf).horizontalAdvance(badge) + 20
             br = QRectF(cx - w / 2 - k + 12, cy + h / 2 - 34, bw, 22)
-            p.fillPath(rounded(br, 11), QColor(0, 0, 0, 160))
-            p.setPen(QColor("#f87171"))
+            p.fillPath(rounded(br, 11), QColor(color) if blocked else QColor(0, 0, 0, 160))
+            p.setPen(QColor("#ffffff") if blocked else QColor(color))
             p.drawText(br, Qt.AlignmentFlag.AlignCenter, badge)
         if is_current:
             badge = _("● ACTIVE")
@@ -713,12 +720,15 @@ class Carousel(QWidget):
     # ------------------------------------------------------------- actions
     def set_lock(self, on: bool):
         self.cfg["also_lockscreen"] = on
-        save_json(CONFIG_FILE, self.cfg)
+        save_config(self.cfg)
 
     def apply_current(self, lockscreen: bool | None = None, close: bool = True):
         """Sets the selected wallpaper; the switcher then closes (not for “Random”)."""
         path = self.current_path()
         if not path:
+            return
+        if is_live(path) and not may_apply(self, self.cfg, path, self.entries[self.index]):
+            self.recheck_blocked()
             return
         if lockscreen is None:
             lockscreen = self.btn_lock.isChecked()
@@ -727,6 +737,8 @@ class Carousel(QWidget):
             err = apply_wallpaper(path, lockscreen)
         finally:
             QApplication.restoreOverrideCursor()
+        if is_live(path):  # the crash guard decides within a few seconds
+            QTimer.singleShot(int(WATCH_SECONDS * 1000) + 8000, self.recheck_blocked)
         if err:
             QMessageBox.warning(self, _("Error"), err)
             return
@@ -739,8 +751,20 @@ class Carousel(QWidget):
         if close:
             QTimer.singleShot(450, self.close)  # long enough to see the confirmation
 
+    def recheck_blocked(self):
+        """The crash guard runs in its own process: show what it blocked or put back."""
+        self.blocked = broken_scenes()
+        self.state["current"] = load_state().get("current", self.state.get("current", ""))
+        self.update_info()
+        self.update()
+
+    def unblock(self, path: str):
+        if ask_unblock(self, self.cfg, path):
+            self.recheck_blocked()
+
     def apply_random(self):
-        choices = [i for i, e in enumerate(self.entries) if e.path != self.state.get("current")]
+        choices = [i for i, e in enumerate(self.entries) if e.path != self.state.get("current")
+                   and not is_blocked(e.path, self.blocked)]
         if not choices:
             return
         self.go(random.choice(choices))
@@ -762,6 +786,9 @@ class Carousel(QWidget):
     def context_menu(self, i: int):
         path = self.entries[i].path
         m = QMenu(self)
+        if is_blocked(path, self.blocked):
+            m.addAction("⚠  " + _("Unblock …"), lambda: self.unblock(path))
+            m.addSeparator()
         m.addAction(_("Set as wallpaper"), lambda: self.apply_current(False))
         m.addAction(_("Set as wallpaper + lock screen"), lambda: self.apply_current(True))
         fav = path in self.state.get("favorites", [])

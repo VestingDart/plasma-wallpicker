@@ -14,17 +14,19 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QFrame,
                              QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem,
                              QMainWindow, QMenu, QMessageBox, QPushButton, QVBoxLayout, QWidget)
 
-from ..config import CONFIG_FILE, STATE_FILE, save_json
+from ..config import STATE_FILE, broken_scenes, load_state, save_config, save_json
 from ..i18n import _
 from ..library import WE_FOLDER, Entry, live_folder, live_folder_names, live_sub, scan_all, watch_dirs
 from ..sync import describe_rclone_error, is_cloud, rclone_cmd, set_sync_timer, source_label
 from ..wallpaper import apply_wallpaper, remember_applied
 from ..wallpaper_engine import is_live
+from ..guard import WATCH_SECONDS
 from .instance import restart_app
+from .live_guard import ask_unblock, blocked_badge, is_blocked, may_apply
 from .live_folders import (MIME, create_folder, dissolve_folder, folder_menu, move_live,
                            rename_folder)
 from .quality import image_size, low_resolution_note
-from .roles import (ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_DROP, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
+from .roles import (ROLE_BADGE, ROLE_COUNT, ROLE_CUR, ROLE_DEPTH, ROLE_DROP, ROLE_FAV, ROLE_FOLDER, ROLE_GLYPH,
                     ROLE_HEADER, ROLE_NAME, ROLE_PATH, ROLE_PIX)
 from .settings import SettingsDialog
 from .theme import BORDER
@@ -45,6 +47,7 @@ class Picker(QMainWindow):
         self.pixmaps: dict[str, QPixmap | bool] = {}  # False = could not be loaded
         self.pending: set[str] = set()
         self.items: dict[str, QListWidgetItem] = {}
+        self.blocked: set[str] = broken_scenes()  # live wallpapers that crashed Plasma
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(max(2, (os.cpu_count() or 4) - 1))
         self.signals = ThumbSignals()
@@ -254,7 +257,7 @@ class Picker(QMainWindow):
         dlg = WelcomeDialog(self, self.cfg)
         dlg.exec()
         self.cfg["setup_done"] = True
-        save_json(CONFIG_FILE, self.cfg)
+        save_config(self.cfg)
         if dlg.choice == "cloud":
             self.open_settings("rclone")
         else:
@@ -293,7 +296,7 @@ class Picker(QMainWindow):
             self.watcher.addPaths(dirs)
     def set_cfg(self, key, value):
         self.cfg[key] = value
-        save_json(CONFIG_FILE, self.cfg)
+        save_config(self.cfg)
 
     def msg(self, text: str):
         self.footer.setText(text)
@@ -441,6 +444,7 @@ class Picker(QMainWindow):
     def style_item(self, it: QListWidgetItem, e: Entry):
         it.setData(ROLE_FAV, e.path in self.state.get("favorites", []))
         it.setData(ROLE_CUR, e.path == self.state.get("current"))
+        it.setData(ROLE_BADGE, blocked_badge() if is_blocked(e.path, self.blocked) else None)
 
     def update_header(self, n: int):
         key = self.current_key()
@@ -451,6 +455,7 @@ class Picker(QMainWindow):
                               else "  ·  " + _("of {total}").format(total=len(self.entries))))
 
     def refresh_grid(self, *_args):
+        self.blocked = broken_scenes()
         es = self.visible_entries()
         key = self.current_key()
         self.update_header(len(es))
@@ -630,7 +635,22 @@ class Picker(QMainWindow):
                     lambda: (dissolve_folder(self.state, sub), self.refolder(False)))
         m.exec(self.cats.viewport().mapToGlobal(pos))
 
+    def recheck_blocked(self):
+        """The crash guard runs in its own process: show what it blocked or put back."""
+        self.blocked = broken_scenes()
+        self.state["current"] = load_state().get("current", self.state.get("current", ""))
+        for p, it in self.items.items():
+            if e := self.entry(p):
+                self.style_item(it, e)
+
+    def unblock(self, path: str):
+        if ask_unblock(self, self.cfg, path):
+            self.recheck_blocked()
+
     def apply(self, path: str, lockscreen: bool | None = None):
+        if is_live(path) and not may_apply(self, self.cfg, path, self.entry(path)):
+            self.recheck_blocked()
+            return
         if lockscreen is None:
             lockscreen = self.chk_lock.isChecked()
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -638,6 +658,8 @@ class Picker(QMainWindow):
             err = apply_wallpaper(path, lockscreen)
         finally:
             QApplication.restoreOverrideCursor()
+        if is_live(path):  # the crash guard decides within a few seconds
+            QTimer.singleShot(int(WATCH_SECONDS * 1000) + 8000, self.recheck_blocked)
         if err:
             QMessageBox.warning(self, _("Error"), err)
             return
@@ -655,7 +677,8 @@ class Picker(QMainWindow):
             self.close()
 
     def apply_random(self):
-        es = [e for e in self.visible_entries() if e.path != self.state.get("current")]
+        es = [e for e in self.visible_entries() if e.path != self.state.get("current")
+              and not is_blocked(e.path, self.blocked)]
         if es:
             e = random.choice(es)
             if e.path in self.items:
@@ -688,6 +711,9 @@ class Picker(QMainWindow):
             self.grid.setCurrentItem(it)
         selected = [i.data(ROLE_PATH) for i in self.grid.selectedItems()] or [path]
         m = QMenu(self)
+        if is_blocked(path, self.blocked):
+            m.addAction("⚠  " + _("Unblock …"), lambda: self.unblock(path))
+            m.addSeparator()
         m.addAction(_("Set as wallpaper"), lambda: self.apply(path, False))
         m.addAction(_("Set as wallpaper + lock screen"), lambda: self.apply(path, True))
         fav = path in self.state.get("favorites", [])

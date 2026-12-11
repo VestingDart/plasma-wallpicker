@@ -75,13 +75,16 @@ def gone(output: str) -> bool:
                                      "No such object path"))
 
 
-def evaluate(script: str) -> str | None:
-    """Runs a Plasma desktop script. Returns an error message or None."""
+def evaluate(script: str, retry: bool = True) -> str | None:
+    """Runs a Plasma desktop script. Returns an error message or None.
+
+    retry=False for live wallpapers: if plasmashell crashed on the script, running it again
+    in the restarted plasmashell would only crash it again."""
     exe = qdbus()
     if not exe:
         return _("Neither plasma-apply-wallpaperimage nor qdbus was found.")
     return _with_plasmashell([exe, SERVICE, OBJECT, "org.kde.PlasmaShell.evaluateScript", script],
-                             _("qdbus failed"))
+                             _("qdbus failed"), attempts=2 if retry else 1)
 
 
 def run_tool(cmd: list[str]) -> str | None:
@@ -89,11 +92,11 @@ def run_tool(cmd: list[str]) -> str | None:
     return _with_plasmashell(cmd, _("plasma-apply-wallpaperimage failed"))
 
 
-def _with_plasmashell(cmd: list[str], failed: str) -> str | None:
+def _with_plasmashell(cmd: list[str], failed: str, attempts: int = 2) -> str | None:
     """Runs cmd once plasmashell is there. If plasmashell disappears during the call (it
     crashed or restarts), waits for it and tries once more. Returns an error message or None."""
     pace()
-    for _attempt in range(2):
+    for _attempt in range(attempts):
         if not wait_for_plasmashell():
             return not_running_message()
         try:
@@ -135,8 +138,70 @@ def _systemctl(*args: str) -> int:
         return 1
 
 
+def plasmashell_pid() -> int | None:
+    """Process id of the running plasmashell, None if it is not running."""
+    try:
+        out = subprocess.run(["pgrep", "-x", "plasmashell"], capture_output=True, text=True,
+                             timeout=5).stdout.split()
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return int(out[0]) if out and out[0].isdigit() else None
+
+
 def _plasmashell_running() -> bool:
-    return subprocess.run(["pgrep", "-x", "plasmashell"], capture_output=True).returncode == 0
+    return plasmashell_pid() is not None
+
+
+def has_unit() -> bool:
+    return _systemctl("cat", UNIT) == 0
+
+
+def stop_plasmashell(unit: bool) -> None:
+    """Stops plasmashell, so it cannot write its old settings back over ours."""
+    if unit:
+        _systemctl("stop", UNIT)
+    elif shutil.which("kquitapp6"):
+        subprocess.run(["kquitapp6", "plasmashell"], capture_output=True, timeout=30)
+    for _i in range(40):
+        if not _plasmashell_running():
+            return
+        time.sleep(0.25)
+    subprocess.run(["pkill", "-x", "plasmashell"], capture_output=True)
+    time.sleep(1)
+
+
+def start_plasmashell(unit: bool) -> bool:
+    """Starts plasmashell again (a crash loop may have made systemd give up on it).
+    True once it answers."""
+    if unit:
+        _systemctl("reset-failed", UNIT)
+        _systemctl("start", UNIT)
+    else:
+        starter = shutil.which("kstart") or shutil.which("kstart6")
+        cmd = [starter, "plasmashell"] if starter else ["plasmashell"]
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    return wait_for_plasmashell(30)
+
+
+def kwrite() -> str | None:
+    return shutil.which("kwriteconfig6") or shutil.which("kwriteconfig5")
+
+
+def write_desktop(kw: str, group: str, plugin: str, values: dict[str, str]) -> None:
+    """Sets the wallpaper plugin of desktop [Containments][group] and the plugin's settings."""
+    base = [kw, "--file", APPLETSRC, "--group", "Containments", "--group", group]
+    subprocess.run(base + ["--key", "wallpaperplugin", plugin], capture_output=True)
+    for key, value in values.items():
+        subprocess.run(base + ["--group", "Wallpaper", "--group", plugin, "--group", "General",
+                               "--key", key, value], capture_output=True)
+
+
+def read_appletsrc() -> str:
+    try:
+        return (config_home() / APPLETSRC).read_text(errors="replace")
+    except OSError:
+        return ""
 
 
 def rescue(image: str | None = None) -> str:
@@ -145,52 +210,19 @@ def rescue(image: str | None = None) -> str:
     Returns a report for the terminal."""
     from .wallpaper_engine import PLUGIN_ID
     lines = []
-    has_unit = _systemctl("cat", UNIT) == 0
-    # 1) stop it, so it cannot write its old settings back over ours
-    if has_unit:
-        _systemctl("stop", UNIT)
-    elif shutil.which("kquitapp6"):
-        subprocess.run(["kquitapp6", "plasmashell"], capture_output=True, timeout=30)
-    for _i in range(40):
-        if not _plasmashell_running():
-            break
-        time.sleep(0.25)
-    else:
-        subprocess.run(["pkill", "-x", "plasmashell"], capture_output=True)
-        time.sleep(1)
-
-    # 2) live wallpaper -> image
-    rc = config_home() / APPLETSRC
-    kw = shutil.which("kwriteconfig6") or shutil.which("kwriteconfig5")
-    try:
-        text = rc.read_text(errors="replace")
-    except OSError:
-        text = ""
-    groups = live_containments(text, PLUGIN_ID)
+    unit = has_unit()
+    stop_plasmashell(unit)
+    kw = kwrite()
+    groups = live_containments(read_appletsrc(), PLUGIN_ID)
     if groups and kw:
+        values = {"Image": Path(image).resolve().as_uri()} if image else {}
         for n in groups:
-            subprocess.run([kw, "--file", APPLETSRC, "--group", "Containments", "--group", n,
-                            "--key", "wallpaperplugin", "org.kde.image"], capture_output=True)
-            if image:
-                subprocess.run([kw, "--file", APPLETSRC, "--group", "Containments", "--group", n,
-                                "--group", "Wallpaper", "--group", "org.kde.image",
-                                "--group", "General", "--key", "Image",
-                                Path(image).resolve().as_uri()], capture_output=True)
+            write_desktop(kw, n, "org.kde.image", values)
         lines.append(_("Switched {n} desktop(s) from Wallpaper Engine back to an image.")
                      .format(n=len(groups)))
     else:
         lines.append(_("No desktop uses Wallpaper Engine; only restarting Plasma."))
-
-    # 3) start it again (a crash loop may have made systemd give up on it)
-    if has_unit:
-        _systemctl("reset-failed", UNIT)
-        _systemctl("start", UNIT)
-    else:
-        starter = shutil.which("kstart") or shutil.which("kstart6")
-        cmd = [starter, "plasmashell"] if starter else ["plasmashell"]
-        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=True)
-    if wait_for_plasmashell(30):
+    if start_plasmashell(unit):
         lines.append(_("✓  Desktop and taskbar are back."))
     else:
         lines.append(_("Plasma did not start. Log out and back in, or restart the computer."))

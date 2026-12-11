@@ -94,6 +94,24 @@ Picker nur in `state.json`.
    (Der Autor zieht das Plugin gerade in ein neues Projekt namens „waywallen“ um. Schau dort
    nach, falls das AUR-Paket veraltet ist.)
 
+**Absturzschutz:** Manche *Szenen* lassen das KDE-Plugin abstürzen und damit plasmashell
+(Desktop und Taskleiste). Weil Plasma das Wallpaper speichert, würde es bei jedem Neustart
+wieder abstürzen: schwarzer Bildschirm, keine Taskleiste. Der Picker schützt davor:
+
+- Bevor er ein Live-Wallpaper setzt, merkt er sich, wie jeder Desktop aussieht, und beobachtet
+  Plasma 15 Sekunden lang. Stürzt Plasma ab, stellt er das vorherige Wallpaper zurück (während
+  Plasma gestoppt ist), startet Plasma neu und zeigt eine Benachrichtigung.
+- Das Wallpaper wird dann **gesperrt**: Es bekommt ein rotes **⚠ LÄSST PLASMA ABSTÜRZEN** und
+  wird nie wieder gesetzt, weder per Klick noch per **Zufall** noch mit `--random`. Rechtsklick →
+  **Freigeben …**, wenn du es noch einmal versuchen willst (z. B. nach einem Plugin-Update).
+- Beim Anmelden prüft ein kleiner Autostart-Eintrag (`plasma-wallpicker --guard`), dass kein
+  gesperrtes Wallpaper mehr gesetzt ist, und bricht eine Absturzschleife ab, bei der systemd
+  aufgegeben hat.
+- Wenn du zum ersten Mal eine Szene wählst, kommt einmalig ein Hinweis: Szenen werden vom Plugin
+  nur teilweise unterstützt, Video-Wallpaper sind sicherer.
+
+Die Liste steht als `broken_scenes` in `config.json`.
+
 ⚙ **Einstellungen → Wallpaper Engine** zeigt, wie viele Live-Wallpaper gefunden wurden und ob
 das Plugin fehlt. Dort kannst du sie auch ausblenden.
 
@@ -145,6 +163,7 @@ plasma-wallpicker --random   # zufälliges Wallpaper ohne Fenster (z. B. für ei
 plasma-wallpicker --sync     # sofort mit dem Cloud-Speicher abgleichen
 plasma-wallpicker --shortcut       # das, was das Kürzel startet (standardmäßig den Wechsler)
 plasma-wallpicker --rescue         # Desktop/Taskleiste weg? Zurück auf ein Bild, Plasma neu starten
+plasma-wallpicker --guard          # beim Anmelden: gesperrtes Live-Wallpaper entfernen (macht der Autostart)
 plasma-wallpicker --view carousel  # bestimmte Ansicht öffnen (grid oder carousel)
 ```
 
@@ -164,6 +183,7 @@ Am einfachsten über **⚙ Einstellungen** im Picker. Gespeichert wird alles in
 | `also_lockscreen`   | Sperrbildschirm immer mit ändern |
 | `shortcut_view`     | was das Kürzel öffnet: `carousel` (Wechsler, Standard) oder `grid` (Hauptfenster) |
 | `wallpaper_engine`  | `true` = auch Wallpaper-Engine-Wallpaper aus Steam anzeigen |
+| `broken_scenes`     | Workshop-IDs von Live-Wallpapern, die Plasma abstürzen ließen; werden nie wieder gesetzt |
 | `steam_api_key`     | dein Steam-Web-API-Schlüssel für die Workshop-Suche (im Workshop-Fenster eintragen) |
 
 ## Projektstruktur
@@ -176,6 +196,7 @@ plasma_wallpicker/
 ├── library.py               Bilder im Ordner finden
 ├── wallpaper.py             Hintergrund über Plasma setzen
 ├── plasma.py                spricht mit plasmashell: wartet beim Neustart, --rescue
+├── guard.py                 Absturzschutz: Zurückstellen nach Absturz, Sperrliste, --guard
 ├── sync.py                  rclone-Sync und systemd-Timer
 ├── wallpaper_engine.py      Wallpaper-Engine-Unterstützung (Steam)
 ├── workshop.py              Workshop-Suche über die Steam-Web-API
@@ -189,6 +210,7 @@ plasma_wallpicker/
     ├── quality.py           Warnung bei zu kleinen Bildern
     ├── workshop.py          Fenster für die Workshop-Suche
     ├── live_folders.py      Ordner für Wallpaper-Engine-Wallpaper
+    ├── live_guard.py        gesperrte Live-Wallpaper: Markierung, Szenen-Hinweis, Freigeben
     ├── screens.py           erkennt deinen aktuellen Bildschirm (für den Wechsler)
     ├── welcome.py           Dialog beim ersten Start
     ├── settings.py          Einstellungsdialog

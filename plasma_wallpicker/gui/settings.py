@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, 
                              QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                              QVBoxLayout)
 
-from ..config import CONFIG_FILE, save_json
+from ..config import save_config
 from ..i18n import _
 from ..library import EXTS
 from ..sync import PROVIDERS, describe_rclone_error, is_cloud, list_remotes, set_sync_timer, split_remote
@@ -222,6 +222,6 @@ class SettingsDialog(QDialog):
         if src == "rclone":
             self.cfg["rclone_remote"] = self.remote_spec()
             self.cfg["sync_mode"] = self.mode.currentData()
-        save_json(CONFIG_FILE, self.cfg)
+        save_config(self.cfg)
         set_sync_timer(is_cloud(self.cfg) and split_remote(self.cfg["rclone_remote"])[0] in self.remotes)
         self.accept()

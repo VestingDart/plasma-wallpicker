@@ -254,4 +254,34 @@ DE = {
     "✓  Desktop and taskbar are back.": "✓  Desktop und Taskleiste sind wieder da.",
     "Plasma did not start. Log out and back in, or restart the computer.":
         "Plasma ist nicht gestartet. Ab- und wieder anmelden oder den Rechner neu starten.",
+    # crash guard for live wallpapers
+    "A live wallpaper that crashes Plasma was still set. It was replaced by an image.":
+        "Ein Live-Wallpaper, das Plasma abstürzen lässt, war noch gesetzt. Es wurde durch ein Bild ersetzt.",
+    "Blocked": "Gesperrt",
+    "Blocked live wallpaper removed": "Gesperrtes Live-Wallpaper entfernt",
+    "Blocked: crashed Plasma": "Gesperrt: hat Plasma abstürzen lassen",
+    "CRASHES PLASMA": "LÄSST PLASMA ABSTÜRZEN",
+    "Live wallpaper crashed Plasma": "Live-Wallpaper hat Plasma abstürzen lassen",
+    "Nothing to repair.": "Nichts zu reparieren.",
+    "Plasma crashed while starting this live wallpaper. The previous wallpaper comes back by itself in a few seconds, and this one gets blocked.":
+        "Plasma ist beim Starten dieses Live-Wallpapers abgestürzt. Das vorherige Wallpaper kommt in "
+        "ein paar Sekunden von selbst zurück, und dieses wird gesperrt.",
+    "Scene wallpaper": "Szenen-Wallpaper",
+    "Scenes are only partly supported by the KDE plugin and can make Plasma (desktop and taskbar) crash. Video wallpapers are safer.\n\nIf Plasma crashes, the previous wallpaper comes back by itself and the scene gets blocked.\n\nSet it anyway?":
+        "Szenen werden vom KDE-Plugin nur teilweise unterstützt und können Plasma (Desktop und "
+        "Taskleiste) abstürzen lassen. Video-Wallpaper sind sicherer.\n\nStürzt Plasma ab, kommt "
+        "das vorherige Wallpaper von selbst zurück und die Szene wird gesperrt.\n\nTrotzdem setzen?",
+    "This live wallpaper crashed Plasma before, so it is blocked.\nRight-click it and choose “Unblock” if you want to try it again.":
+        "Dieses Live-Wallpaper hat Plasma schon einmal abstürzen lassen und ist deshalb gesperrt.\n"
+        "Rechtsklick → „Freigeben“, wenn du es noch einmal versuchen willst.",
+    "This wallpaper made Plasma crash. If it happens again, the previous wallpaper comes back by itself and it is blocked again.\n\nUnblock it?":
+        "Dieses Wallpaper hat Plasma abstürzen lassen. Passiert es wieder, kommt das vorherige "
+        "Wallpaper von selbst zurück und es wird wieder gesperrt.\n\nFreigeben?",
+    "Unblock": "Freigeben",
+    "Unblock …": "Freigeben …",
+    "at login: remove a live wallpaper that is blocked because it crashed Plasma":
+        "beim Anmelden: ein gesperrtes Live-Wallpaper entfernen, das Plasma abstürzen ließ",
+    "“{name}” made Plasma (desktop and taskbar) crash. The previous wallpaper was restored and this wallpaper is now blocked.":
+        "„{name}“ hat Plasma (Desktop und Taskleiste) abstürzen lassen. Das vorherige Wallpaper "
+        "wurde wiederhergestellt und dieses Wallpaper ist jetzt gesperrt.",
 }

@@ -329,6 +329,12 @@ account, so they arrive on every PC where you use Steam; no cloud folder is need
 
 Supported: video, scene and web wallpapers. The lock screen keeps its image for live ones.
 
+**If a live wallpaper crashes Plasma** (black screen, taskbar gone; this happens with some
+*scenes*), the picker puts the previous wallpaper back by itself within about 15 seconds,
+restarts Plasma and blocks that wallpaper (red **⚠ CRASHES PLASMA** badge). It is never set
+again; right-click → **Unblock …** to try once more. At login, an autostart entry makes sure
+no blocked wallpaper is still set. Video wallpapers are the safer choice.
+
 ---
 
 ## Update
@@ -346,7 +352,7 @@ Settings, favorites and rclone connections are kept.
 | Problem | Solution |
 |---|---|
 | Shortcut does nothing | Run `./install.sh` again inside your Plasma session (it sets the shortcut in the running session and says “Shortcut active”). Otherwise: System Settings → Keyboard → Shortcuts → search “Wallpaper Switcher” and set the shortcut there. Make sure “Plasma Wallpicker” does not also have Meta+Alt+W |
-| “Cannot find 'org.kde.PlasmaShell.evaluateScript'” or the taskbar is gone | plasmashell (desktop and taskbar) crashed, usually inside the Wallpaper Engine plugin. The picker now waits for it to restart. If the taskbar stays gone: open a terminal with Ctrl+Alt+T (or Alt+Space → “Repair desktop and taskbar”) and run `plasma-wallpicker --rescue`. It switches back to your last image and restarts Plasma. If it keeps happening with one live wallpaper, that wallpaper (often a *scene*) does not work with the plugin on your system: use another one. Crash details: `coredumpctl list plasmashell` |
+| “Cannot find 'org.kde.PlasmaShell.evaluateScript'” or the taskbar is gone | plasmashell (desktop and taskbar) crashed, usually inside the Wallpaper Engine plugin. The picker now waits for it to restart. If the taskbar stays gone: open a terminal with Ctrl+Alt+T (or Alt+Space → “Repair desktop and taskbar”) and run `plasma-wallpicker --rescue`. It switches back to your last image and restarts Plasma. Normally the crash guard does this by itself within ~15 s and blocks the wallpaper that caused it; after a reboot the login check does it. A blocked wallpaper shows **⚠ CRASHES PLASMA** and is never set again. Crash details: `coredumpctl list plasmashell` |
 | Shortcut is already taken | `SHORTCUT="Meta+Shift+W" ./install.sh`, or change it in System Settings |
 | Show the welcome dialog again | Set `"setup_done": false` in `~/.config/plasma-wallpicker/config.json` |
 | Switch the language | ⚙ Settings → Language, or set `"language": "de"` / `"en"` in the config file |

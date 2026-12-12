@@ -16,6 +16,7 @@ for entry in plasma-wallpicker.desktop plasma-wallpicker-switcher.desktop; do
 done
 rm -f "$HOME/.local/bin/plasma-wallpicker" "$HOME/.local/share/applications/plasma-wallpicker.desktop" \
       "$HOME/.local/share/applications/plasma-wallpicker-switcher.desktop"
+rm -f "$CFG/autostart/plasma-wallpicker-guard.desktop"
 rm -rf "$HOME/.local/share/plasma-wallpicker" "${XDG_CACHE_HOME:-$HOME/.cache}/plasma-wallpicker"
 kbuildsycoca6 >/dev/null 2>&1
 

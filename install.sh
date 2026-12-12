@@ -97,6 +97,25 @@ StartupWMClass=plasma-wallpicker
 X-KDE-Shortcuts=$SHORTCUT
 EOF
 
+# crash guard at login: if a live wallpaper that crashed Plasma is still set (plasmashell would
+# crash on every start: black screen, no taskbar), switch it back to an image. Started by the
+# session's autostart, so it also runs when plasmashell does not.
+AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/plasma-wallpicker-guard.desktop"
+mkdir -p "$(dirname "$AUTOSTART")"
+cat > "$AUTOSTART" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Plasma Wallpicker crash guard
+Name[de]=Plasma Wallpicker Absturzschutz
+Comment=Removes a live wallpaper that crashes Plasma
+Comment[de]=Entfernt ein Live-Wallpaper, das Plasma abstürzen lässt
+Exec=$BIN --guard
+Icon=preferences-desktop-wallpaper
+Terminal=false
+NoDisplay=true
+X-KDE-autostart-phase=1
+EOF
+
 # 3) Configuration: the source (local folder or cloud) and the language are chosen
 #    in the welcome dialog on first start, later under ⚙ Settings.
 read_cfg() {

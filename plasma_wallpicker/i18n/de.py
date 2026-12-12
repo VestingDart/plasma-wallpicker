@@ -254,4 +254,39 @@ DE = {
     "✓  Desktop and taskbar are back.": "✓  Desktop und Taskleiste sind wieder da.",
     "Plasma did not start. Log out and back in, or restart the computer.":
         "Plasma ist nicht gestartet. Ab- und wieder anmelden oder den Rechner neu starten.",
+    # crash guard for live wallpapers
+    "A live wallpaper that crashes Plasma was still set. It was replaced by an image.":
+        "Ein Live-Wallpaper, das Plasma abstürzen lässt, war noch gesetzt. Es wurde durch ein Bild ersetzt.",
+    "Blocked": "Gesperrt",
+    "Blocked live wallpaper removed": "Gesperrtes Live-Wallpaper entfernt",
+    "Live wallpaper crashed Plasma": "Live-Wallpaper hat Plasma abstürzen lassen",
+    "Nothing to repair.": "Nichts zu reparieren.",
+    "Plasma crashed while starting this live wallpaper. The previous wallpaper comes back by itself in a few seconds, and this one gets blocked.":
+        "Plasma ist beim Starten dieses Live-Wallpapers abgestürzt. Das vorherige Wallpaper kommt in "
+        "ein paar Sekunden von selbst zurück, und dieses wird gesperrt.",
+    "at login: remove a live wallpaper that is blocked because it crashed Plasma":
+        "beim Anmelden: ein gesperrtes Live-Wallpaper entfernen, das Plasma abstürzen ließ",
+    "“{name}” made Plasma (desktop and taskbar) crash. The previous wallpaper was restored and this wallpaper is now blocked.":
+        "„{name}“ hat Plasma (Desktop und Taskleiste) abstürzen lassen. Das vorherige Wallpaper "
+        "wurde wiederhergestellt und dieses Wallpaper ist jetzt gesperrt.",
+    "CRASHES PLASMA": "LÄSST PLASMA ABSTÜRZEN",
+    "Crashes Plasma": "Lässt Plasma abstürzen",
+    "These wallpapers made Plasma crash. They go back to their folder. If one crashes Plasma again, the previous wallpaper comes back by itself and it is blocked again.\n\nUnblock {n}?":
+        "Diese Wallpaper haben Plasma abstürzen lassen. Sie kommen zurück in ihren Ordner. Stürzt "
+        "Plasma bei einem wieder ab, kommt das vorherige Wallpaper von selbst zurück und es wird "
+        "wieder gesperrt.\n\n{n} freigeben?",
+    "They go back to their folders. They will most likely crash Plasma again; then the previous wallpaper comes back by itself and they are blocked again.":
+        "Sie kommen zurück in ihre Ordner. Sehr wahrscheinlich lassen sie Plasma wieder abstürzen; "
+        "dann kommt das vorherige Wallpaper von selbst zurück und sie werden wieder gesperrt.",
+    "This live wallpaper crashed Plasma before, so it is blocked. It waits in Wallpaper Engine → “Crashes Plasma”.\nRight-click → “Unblock …” puts it back into its folder, if you want to try it again.":
+        "Dieses Live-Wallpaper hat Plasma schon einmal abstürzen lassen und ist deshalb gesperrt. Es "
+        "liegt unter Wallpaper Engine → „Lässt Plasma abstürzen“.\nRechtsklick → „Freigeben …“ "
+        "bringt es zurück in seinen Ordner, wenn du es noch einmal versuchen willst.",
+    "Unblock": "Freigeben",
+    "Unblock all": "Alle freigeben",
+    "Unblock all …": "Alle freigeben …",
+    "Unblock …": "Freigeben …",
+    "Unblocked – back in their folders.": "Freigegeben – wieder in ihren Ordnern.",
+    "{n} blocked because they crash Plasma.": "{n} gesperrt, weil sie Plasma abstürzen lassen.",
+    "✓  Unblocked – back in its folder": "✓  Freigegeben – wieder in seinem Ordner",
 }

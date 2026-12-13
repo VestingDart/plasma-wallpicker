@@ -178,6 +178,30 @@ class RollbackTest(Sandbox):
         self.assertEqual(json.loads(self.state_file.read_text())["current"], str(self.image))
         self.assertTrue(any(c[0] == "/usr/bin/notify-send" for c in calls))
 
+    def test_crash_after_quick_switching_blocks_nothing(self):
+        self.write_state(recent=[str(self.image)])
+        info = {"path": "/w/555", "id": "555", "unsure": True,
+                "desktops": {"1": {"plugin": PLUGIN, "values": scene_values("444")}}}
+        self.write_applets({"1": (PLUGIN, scene_values("555"))})
+        with mock.patch.object(guard, "restore", return_value=True) as restore, \
+             mock.patch.object(guard, "notify") as note:
+            guard.handle_crash(info)
+        self.assertNotIn("555", config.broken_scenes())
+        self.assertNotIn("444", config.broken_scenes())
+        # not back to 444 (it may be the one to blame): back to the last image
+        restore.assert_called_once_with({"1": ("org.kde.image", {"Image": self.image.as_uri()})})
+        self.assertIn("quickly", note.call_args[0][1])
+
+    def test_snapshots_know_about_quick_switching_and_double_clicks(self):
+        self.write_applets({"1": ("org.kde.image", {"Image": "file:///a.jpg"})})
+        first = guard.prepare("/w/444", {"current": "/a.jpg"})
+        self.assertFalse(first["unsure"])
+        again = guard.prepare("/w/444", {"current": "/w/444"})  # clicked twice
+        self.assertTrue(again["again"])
+        self.assertEqual(guard.load_rollback()["current"], "/a.jpg")  # first snapshot kept
+        other = guard.prepare("/w/555", {"current": "/w/444"})  # seconds later: another one
+        self.assertTrue(other["unsure"])
+
     def test_watcher_rolls_back_only_on_a_crash(self):
         scene = "/steam/workshop/555"
         guard.ROLLBACK_FILE.parent.mkdir(parents=True)
@@ -252,7 +276,7 @@ class ApplyTest(Sandbox):
         self.write_applets({"1": ("org.kde.image", {"Image": "file:///a.jpg"})})
         with mock.patch.object(plasma, "evaluate", return_value=None) as evaluate:
             self.assertIsNone(we.apply_live(str(self.folder)))
-        self.assertEqual(evaluate.call_args.kwargs, {"retry": False})
+        self.assertEqual(evaluate.call_args.kwargs, {"retry": False, "settle": plasma.LIVE_SETTLE})
         guard.spawn_watch.assert_called_once_with(str(self.folder), 100)
         saved = guard.load_rollback()
         self.assertEqual(saved["id"], "555")

@@ -176,10 +176,11 @@ def apply_live(path: str) -> str | None:
         return _("The KDE plugin for Wallpaper Engine is not installed.\n"
                  "Install “wallpaper-engine-kde-plugin” (AUR) and log out and back in.")
     from . import guard, plasma
-    guard.prepare(path)
+    watch = guard.prepare(path)
     pid = plasma.plasmashell_pid()
-    error = plasma.evaluate(plasma_script(item), retry=False)
-    guard.spawn_watch(path, pid)
+    error = plasma.evaluate(plasma_script(item), retry=False, settle=plasma.LIVE_SETTLE)
+    if not watch.get("again"):  # set twice in a row: the first watcher is still on it
+        guard.spawn_watch(path, pid)
     if error == plasma.not_running_message():
         return _("Plasma crashed while starting this live wallpaper. The previous wallpaper "
                  "comes back by itself in a few seconds, and this one gets blocked.")

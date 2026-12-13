@@ -76,10 +76,19 @@ def workshop_id(desk: dict) -> str:
 
 # ------------------------------------------------------------ before / after setting -------- #
 def prepare(path: str, state: dict | None = None) -> dict:
-    """Remembers how every desktop looks right now, before a live wallpaper is set."""
+    """Remembers how every desktop looks right now, before a live wallpaper is set.
+
+    "again": the same wallpaper was just set (a double click): keep the first snapshot, its
+    watcher is still running. "unsure": another live wallpaper was set only seconds ago and may
+    still be loading; if Plasma crashes now, it is not clear which one was to blame."""
     state = state if state is not None else load_state()
+    before = load_rollback()
+    recent = time.time() - float(before.get("time") or 0) < WATCH_SECONDS
+    if recent and before.get("path") == path:
+        return {**before, "again": True}
     data = {"path": path, "id": Path(path).name, "current": state.get("current", ""),
-            "desktops": desktops(plasma.read_appletsrc()), "time": time.time()}
+            "desktops": desktops(plasma.read_appletsrc()), "time": time.time(),
+            "unsure": recent}
     ROLLBACK_FILE.parent.mkdir(parents=True, exist_ok=True)
     ROLLBACK_FILE.write_text(json.dumps(data, indent=2))
     return data
@@ -176,9 +185,13 @@ def title_of(info: dict) -> str:
 
 
 def handle_crash(info: dict) -> bool:
-    """plasmashell crashed after a live wallpaper was set: go back, block it, tell the user."""
+    """plasmashell crashed after a live wallpaper was set: go back, block it, tell the user.
+
+    If another live wallpaper was set just before ("unsure"), either could be to blame: then
+    nothing is blocked, and the desktops go back to an image, not to that other wallpaper."""
     wid = info.get("id") or Path(info.get("path", "")).name
-    if wid:
+    unsure = bool(info.get("unsure"))
+    if wid and not unsure:
         block_scene(wid)
     state = load_state()
     blocked = broken_scenes()
@@ -186,13 +199,18 @@ def handle_crash(info: dict) -> bool:
     # desktops that were not saved yet still count: plasmashell may have saved the new one
     for n, desk in info.get("desktops", {}).items():
         current.setdefault(n, desk)
-    ok = restore(repairs(current, info.get("desktops", {}), blocked, fallback_image(state)))
+    saved = {} if unsure else info.get("desktops", {})
+    ok = restore(repairs(current, saved, blocked, fallback_image(state)))
     if state.get("current") == info.get("path"):
         state["current"] = info.get("current", "")
         save_json(STATE_FILE, state)
     title = _("Live wallpaper crashed Plasma")
-    body = _("“{name}” made Plasma (desktop and taskbar) crash. The previous wallpaper was "
-             "restored and this wallpaper is now blocked.").format(name=title_of(info))
+    if unsure:
+        body = _("Plasma crashed while switching live wallpapers quickly. Your last image is back; "
+                 "nothing was blocked. Give a live wallpaper a few seconds before switching again.")
+    else:
+        body = _("“{name}” made Plasma (desktop and taskbar) crash. The previous wallpaper was "
+                 "restored and this wallpaper is now blocked.").format(name=title_of(info))
     if not ok:
         body += "\n" + _("Plasma did not start. Log out and back in, or restart the computer.")
     notify(title, body)

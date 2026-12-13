@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QFrame, QGraphicsBlurEf
 from ..config import STATE_FILE, broken_scenes, load_state, save_config, save_json
 from ..i18n import _
 from ..library import BROKEN, WE_FOLDER, Entry, scan_all, watch_dirs
+from ..sync import is_cloud
 from ..wallpaper import apply_wallpaper, remember_applied
 from ..wallpaper_engine import is_live
 from .theme import ACCENT, BG, rounded
@@ -199,8 +200,10 @@ class Carousel(QWidget):
         bl.setSpacing(4)
         self.tabs = QButtonGroup(self)
         self.tab_buttons: dict[str, QPushButton] = {}
-        for key, label in [("__all__", _("All")), ("__live__", "●  " + _("Live")),
-                           ("__static__", _("Static")), ("__fav__", "★  " + _("Favorites")),
+        # where they come from: Steam's Wallpaper Engine, or your images (cloud or local folder)
+        images = "☁  " + _("Cloud") if is_cloud(self.cfg) else "▢  " + _("Images")
+        for key, label in [("__all__", _("All")), ("__live__", "●  Wallpaper Engine"),
+                           ("__static__", images), ("__fav__", "★  " + _("Favorites")),
                            ("__recent__", _("Recently used"))]:
             b = QPushButton(label, checkable=True)
             b.clicked.connect(lambda _c, k=key: self.set_filter(k))

@@ -66,7 +66,7 @@ Grid: `Ctrl+F` search · `Ctrl+D` favorite · `Ctrl+R` random · `Ctrl+,` settin
 ## Wallpaper Engine (live wallpapers)
 
 If you own [Wallpaper Engine](https://store.steampowered.com/app/431960/Wallpaper_Engine/)
-in Steam, the picker also shows its wallpapers: the **● Live** tab in the carousel, or the
+in Steam, the picker also shows its wallpapers: the **● Wallpaper Engine** tab in the carousel (your images: **☁ Cloud**, or **▢ Images** without a cloud), or the
 **Wallpaper Engine** section in the sidebar of the main window. Click one and it plays as your
 desktop background.
 
@@ -74,7 +74,7 @@ desktop background.
 (right-click a folder for a subfolder), then drag live wallpapers onto it. Or right-click a
 wallpaper → **📁 Move to folder** (`Anime/Chill` makes a subfolder;
 Ctrl/Shift+click selects several). Like folders on disk, each one shows only its own wallpapers: what you sort away disappears
-from **Unsorted** and from the parent folder (all of them: **All**, or **● Live** in the switcher).
+from **Unsorted** and from the parent folder (all of them: **All**, or **● Wallpaper Engine** in the switcher).
 Right-click a folder to rename or remove it. Steam's files
 stay where they are; the folders are only remembered in `state.json`.
 

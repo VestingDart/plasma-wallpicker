@@ -70,13 +70,21 @@ wallpaperplugin=com.github.catsout.wallpaperEngineKde
 
 class PacingTest(unittest.TestCase):
     def test_waits_between_two_changes(self):
-        plasma._last_change = 0.0
+        plasma._next_change = 0.0
         with mock.patch.object(plasma.time, "monotonic", side_effect=[100.0, 100.0, 100.5, 101.7]), \
              mock.patch.object(plasma.time, "sleep") as sleep:
             plasma.pace()
             plasma.pace()
         sleep.assert_called_once()
         self.assertAlmostEqual(sleep.call_args[0][0], plasma.MIN_GAP - 0.5)
+
+    def test_live_wallpapers_get_longer_to_load(self):
+        plasma._next_change = 0.0
+        with mock.patch.object(plasma.time, "monotonic", side_effect=[100.0, 100.0, 102.0, 105.0]), \
+             mock.patch.object(plasma.time, "sleep") as sleep:
+            plasma.pace(plasma.LIVE_SETTLE)
+            plasma.pace()  # clicked again 2 s after a live wallpaper
+        self.assertAlmostEqual(sleep.call_args[0][0], plasma.LIVE_SETTLE - 2.0)
 
 
 if __name__ == "__main__":

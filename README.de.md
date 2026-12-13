@@ -67,7 +67,7 @@ Raster: `Strg+F` Suchen · `Strg+D` Favorit · `Strg+R` Zufällig · `Strg+,` Ei
 ## Wallpaper Engine (Live-Wallpaper)
 
 Wenn du [Wallpaper Engine](https://store.steampowered.com/app/431960/Wallpaper_Engine/) in
-Steam besitzt, zeigt der Picker auch diese Wallpaper: im Karussell im Tab **● Live**, im
+Steam besitzt, zeigt der Picker auch diese Wallpaper: im Karussell im Tab **● Wallpaper Engine** (deine Bilder: **☁ Cloud**, ohne Cloud **▢ Bilder**), im
 Hauptfenster im eigenen Abschnitt **Wallpaper Engine** in der Seitenleiste. Ein Klick, und es
 läuft als Desktop-Hintergrund.
 
@@ -75,7 +75,7 @@ läuft als Desktop-Hintergrund.
 klicken (Rechtsklick auf einen Ordner für einen Unterordner), dann Live-Wallpaper darauf ziehen.
 Oder Rechtsklick auf ein Wallpaper → **📁 In Ordner verschieben** (`Anime/Chill` macht einen
 Unterordner; Strg/Umschalt+Klick wählt mehrere aus). Wie echte Ordner zeigt jeder nur seine eigenen Wallpaper: Was du einsortierst, verschwindet aus
-**Nicht einsortiert** und aus dem Oberordner (alle zusammen: **Alle**, oder **● Live** im
+**Nicht einsortiert** und aus dem Oberordner (alle zusammen: **Alle**, oder **● Wallpaper Engine** im
 Wechsler). Rechtsklick auf einen Ordner benennt ihn um oder löst ihn auf. Die Dateien von Steam bleiben, wo sie sind; die Ordner merkt sich der
 Picker nur in `state.json`.
 

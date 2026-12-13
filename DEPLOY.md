@@ -303,7 +303,7 @@ The top bar shows the name, folder, **resolution** and file size. If the resolut
    ```
 
    Install the matching package, then **log out and back in**.
-3. Open the picker: your subscribed wallpapers appear in the **● Live** tab (carousel) or the
+3. Open the picker: your subscribed wallpapers appear in the **● Wallpaper Engine** tab (carousel) or the
    **Wallpaper Engine** section of the sidebar (main window). ⚙ Settings → Wallpaper Engine
    shows what was found.
 4. Optional: sort them into folders. Click **＋ New folder …** at the end of that section, then

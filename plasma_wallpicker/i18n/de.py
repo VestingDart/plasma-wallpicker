@@ -159,7 +159,6 @@ DE = {
     "open a specific view: grid or carousel": "eine bestimmte Ansicht öffnen: grid oder carousel",
     # Wallpaper Engine
     "Live": "Live",
-    "Static": "Statisch",
     "LIVE": "LIVE",
     "Workshop": "Workshop",
     "Get more live wallpapers from the Steam Workshop (needs Wallpaper Engine in Steam). Subscribed ones show up here.":
@@ -289,4 +288,10 @@ DE = {
     "Unblocked – back in their folders.": "Freigegeben – wieder in ihren Ordnern.",
     "{n} blocked because they crash Plasma.": "{n} gesperrt, weil sie Plasma abstürzen lassen.",
     "✓  Unblocked – back in its folder": "✓  Freigegeben – wieder in seinem Ordner",
+    "Cloud": "Cloud",
+    "Images": "Bilder",
+    "Plasma crashed while switching live wallpapers quickly. Your last image is back; nothing was blocked. Give a live wallpaper a few seconds before switching again.":
+        "Plasma ist beim schnellen Wechseln von Live-Wallpapern abgestürzt. Dein letztes Bild ist "
+        "zurück; gesperrt wurde nichts. Gib einem Live-Wallpaper ein paar Sekunden, bevor du "
+        "wieder wechselst.",
 }

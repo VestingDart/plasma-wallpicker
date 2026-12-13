@@ -5,6 +5,7 @@ import os
 import random
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 from PyQt6.QtCore import (QByteArray, QEvent, QFileSystemWatcher, QProcess, QSize, Qt, QThreadPool,
@@ -48,6 +49,8 @@ class Picker(QMainWindow):
         self.pending: set[str] = set()
         self.items: dict[str, QListWidgetItem] = {}
         self.blocked: set[str] = broken_scenes()  # live wallpapers that crashed Plasma
+        self.last_click = ""  # path of the last clicked card
+        self.last_click_time = 0.0
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(max(2, (os.cpu_count() or 4) - 1))
         self.signals = ThumbSignals()
@@ -520,7 +523,14 @@ class Picker(QMainWindow):
         if QApplication.keyboardModifiers() & (Qt.KeyboardModifier.ControlModifier |
                                                Qt.KeyboardModifier.ShiftModifier):
             return  # Ctrl/Shift+click only selects (e.g. to move several at once)
-        self.apply(it.data(ROLE_PATH))
+        # KDE activates items on a single click, so a click arrives as "clicked" and
+        # "activated": set it once, not twice in a row (that is hard on live wallpapers)
+        path, now = it.data(ROLE_PATH), time.monotonic()
+        if path == self.last_click and now - self.last_click_time < 1.5:
+            return
+        self.last_click, self.last_click_time = path, now
+        self.apply(path)
+        self.last_click_time = time.monotonic()  # setting can take seconds: count from the end
 
     # -- folders for Wallpaper Engine wallpapers --
     def refolder(self, in_place: bool = True):

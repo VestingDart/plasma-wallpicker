@@ -19,8 +19,9 @@ SERVICE, OBJECT = "org.kde.plasmashell", "/PlasmaShell"
 UNIT = "plasma-plasmashell.service"
 APPLETSRC = "plasma-org.kde.plasma.desktop-appletsrc"
 MIN_GAP = 1.2  # seconds between two wallpaper changes, so plugins can finish loading
+LIVE_SETTLE = 5.0  # after a live wallpaper: switching again while it still loads can crash Plasma
 
-_last_change = 0.0
+_next_change = 0.0  # monotonic time from which the next change may happen
 
 
 def qdbus() -> str | None:
@@ -52,14 +53,14 @@ def wait_for_plasmashell(timeout: float = 20.0) -> bool:
         time.sleep(0.5)
 
 
-def pace() -> None:
-    """Leaves MIN_GAP between two changes: switching again while a live wallpaper is still
-    loading is what tends to crash plasmashell."""
-    global _last_change
-    wait = _last_change + MIN_GAP - time.monotonic()
+def pace(settle: float = MIN_GAP) -> None:
+    """Waits until the previous change had time to load, then reserves ``settle`` seconds for
+    this one: switching again while a live wallpaper is still loading tends to crash plasmashell."""
+    global _next_change
+    wait = _next_change - time.monotonic()
     if wait > 0:
         time.sleep(wait)
-    _last_change = time.monotonic()
+    _next_change = time.monotonic() + settle
 
 
 def not_running_message() -> str:
@@ -75,7 +76,7 @@ def gone(output: str) -> bool:
                                      "No such object path"))
 
 
-def evaluate(script: str, retry: bool = True) -> str | None:
+def evaluate(script: str, retry: bool = True, settle: float = MIN_GAP) -> str | None:
     """Runs a Plasma desktop script. Returns an error message or None.
 
     retry=False for live wallpapers: if plasmashell crashed on the script, running it again
@@ -84,7 +85,7 @@ def evaluate(script: str, retry: bool = True) -> str | None:
     if not exe:
         return _("Neither plasma-apply-wallpaperimage nor qdbus was found.")
     return _with_plasmashell([exe, SERVICE, OBJECT, "org.kde.PlasmaShell.evaluateScript", script],
-                             _("qdbus failed"), attempts=2 if retry else 1)
+                             _("qdbus failed"), attempts=2 if retry else 1, settle=settle)
 
 
 def run_tool(cmd: list[str]) -> str | None:
@@ -92,10 +93,11 @@ def run_tool(cmd: list[str]) -> str | None:
     return _with_plasmashell(cmd, _("plasma-apply-wallpaperimage failed"))
 
 
-def _with_plasmashell(cmd: list[str], failed: str, attempts: int = 2) -> str | None:
+def _with_plasmashell(cmd: list[str], failed: str, attempts: int = 2,
+                      settle: float = MIN_GAP) -> str | None:
     """Runs cmd once plasmashell is there. If plasmashell disappears during the call (it
     crashed or restarts), waits for it and tries once more. Returns an error message or None."""
-    pace()
+    pace(settle)
     for _attempt in range(attempts):
         if not wait_for_plasmashell():
             return not_running_message()
